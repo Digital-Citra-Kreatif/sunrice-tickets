@@ -86,6 +86,10 @@ The review below by somebody who built none of it, and its fixes. Then the READM
 - [x] A new app gets it running with the README alone. That tells about `covered: ['tickets.*']` in `Isolation::panel()`, the scheduler, the queue and the disk.
 - [x] One full run on SQLite and one on MariaDB on the final code, static analysis, and the frontend build.
 
+**Later**
+
+- A file can stay on the disk after its ticket was emptied, or without a ticket, when the disk refuses at that moment or the process stops there. No page reaches it. The command could look for folders that no ticket needs any more, and remove them.
+
 ## Isolation
 
 One table of people and one of requests, each with each. It is written in pull request 2 and grows with 3 and 4. Answers are compared as a whole: page, props, and headers that say something.

@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as Query;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
@@ -57,6 +58,9 @@ final class Conversation
 
     /** Minutes in which another answer is part of the same news. */
     private const SAME_NEWS = 60;
+
+    /** In the cache: since when the command misses somebody, by their id. */
+    private const MISSING = 'sunrice-ticket-people:missing';
 
     public function __construct(private readonly CustomerTickets $tickets, private readonly StaffTickets $all, private readonly ActivityLog $log) {}
 
@@ -278,17 +282,33 @@ final class Conversation
      * failed, or somebody was deleted with a query, which tells nobody. Who is
      * only put away still exists.
      *
+     * Emptying can't be undone, and rows are also missing for a moment while a
+     * backup is put back. So it is only who was missing in every run for a day,
+     * and nobody while there are no people at all. A cache that forgot since
+     * when starts the day again.
+     *
      * @return list<int>
      */
     public function leftBehind(): array
     {
         $person = new (app(Panel::class)->getUserModel());
+        if (! $person->newQueryWithoutScopes()->exists()) {
+            return [];
+        }
         $gone = fn (string $column) => fn (Query $people) => $people->from($person->getTable())->whereColumn($person->getQualifiedKeyName(), $column);
-
-        return array_values(array_unique([
+        $missing = [
             ...Ticket::query()->whereNotNull('subject')->whereNotExists($gone('support_tickets.opener_id'))->distinct()->get(['opener_id'])->map(fn (Ticket $ticket): int => $ticket->opener_id),
             ...Message::query()->where('kind', Kind::Customer)->whereNotNull('body')->whereNotExists($gone('support_messages.author_id'))->distinct()->get(['author_id'])->map(fn (Message $message): int => $message->author_id),
-        ]));
+        ];
+        $known = Cache::get(self::MISSING);
+        $since = [];
+        foreach ($missing as $id) {
+            $first = is_array($known) ? $known[$id] ?? null : null;
+            $since[$id] = is_numeric($first) ? (int) $first : now()->getTimestamp();
+        }
+        Cache::put(self::MISSING, $since, now()->addDays(2)); // Who is back isn't in it any more.
+
+        return array_keys(array_filter($since, fn (int $first): bool => $first <= now()->subDay()->getTimestamp()));
     }
 
     /** The files of messages that were removed. Not in the transaction: that can still be undone. What the disk keeps, the command tries again. */

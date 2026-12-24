@@ -34,7 +34,7 @@ final class TellAbout implements ShouldQueue
         Cache::add($key = self::key($occasion->value, $ticket), 0, now()->addDay());
         $this->number = (int) Cache::increment($key);
         $next = $occasion === Occasion::Replied ? Cache::get(self::key('next', $ticket)) : null;
-        is_int($next) && $this->delay(now()->setTimestamp($next));
+        is_numeric($next) && $this->delay(now()->setTimestamp((int) $next)); // Redis gives a number back as text.
     }
 
     public function handle(Recipients $recipients): void

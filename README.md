@@ -187,7 +187,7 @@ A customer sees the tickets they opened, while they belong to the workspace. The
 ## On the server
 
 - **A queue worker.** It sends the mails.
-- **The scheduler:** `* * * * * cd /path/to/app && php artisan schedule:run >> /dev/null 2>&1` in the crontab. The package adds `tickets:tick`, every hour. It also finishes the removal of a person that failed. While it doesn't run nothing closes, and afterwards customers are told again before anything does.
+- **The scheduler:** `* * * * * cd /path/to/app && php artisan schedule:run >> /dev/null 2>&1` in the crontab. The package adds `tickets:tick`, every hour. It also finishes the removal of a person that failed, and cleans up after somebody who was deleted by a query: both after about a day, so that a restore that is half done empties nothing. While it doesn't run nothing closes, and afterwards customers are told again before anything does.
 - **A mailer, and `APP_URL`.** Links in mails begin with it.
 - **A private disk for files.** It is `local`, in `storage/app/private`. With more than one server it has to be one they share, such as S3. A public disk is refused. Back it up with the database.
 - **What PHP takes.** A file can have 5 MB and a message five of them, if `upload_max_filesize` and `post_max_size` allow it: `6M` and `32M` are enough. The page says what fits.
@@ -215,7 +215,7 @@ Isolation::make()
 - **Another address** for Help: `TicketsCustomerPlugin::make()->path('support')`.
 - **Texts** in another language, or other words: a line in the app's own `lang/{locale}.json` goes before those of the package.
 - **Nothing is deleted.** Tickets close, and stay. The one exception is a person: when an account is anonymized or deleted, the texts and files of the tickets they opened go, and the empty rows stay. That takes the replies of others in those tickets too, also those of the owner of the workspace.
-- **Limits** for one customer in an hour: 5 new tickets, 30 messages and 10 files. They are counted in the cache of the app. Use `database` or `redis` for it: with `file`, many requests at the same moment can get a few more through.
+- **Limits** for one customer in an hour: 5 new tickets, 30 messages and 10 files. They are counted in the cache of the app. Use `database` or `redis` for it. With many requests at the same moment `file` can let a few more through, and `database` one or two.
 - **A PDF is what the customer sent**, with anything that is in it. Colleagues open one in a browser or a reader that is up to date.
 - **Permissions of your own** can't begin with `tickets.`: the staff panel then doesn't start, and says why.
 - **Single tenant:** set back to it, the app has no tickets, and keeps the ones there are.

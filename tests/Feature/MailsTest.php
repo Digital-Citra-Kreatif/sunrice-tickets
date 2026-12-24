@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use Illuminate\Cache\ArrayStore;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\ChannelManager;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
@@ -284,7 +286,16 @@ function slowQueue(): Closure
     };
 }
 
-it('sends staff one in ten minutes for a ticket, however often it is closed and opened again', function () {
+it('sends staff one in ten minutes for a ticket, however often it is closed and opened again', function (string $cache) {
+    Cache::extend('text', fn () => Cache::repository(new class extends ArrayStore
+    {
+        /** As Redis does: a number comes back as text. */
+        public function get($key): mixed
+        {
+            return is_int($value = parent::get($key)) ? (string) $value : $value;
+        }
+    }));
+    config(['cache.stores.text' => ['driver' => 'text'], 'cache.default' => $cache]);
     $work = slowQueue();
     $sent = [];
     foreach (range(0, 24) as $minute) {
@@ -304,7 +315,7 @@ it('sends staff one in ten minutes for a ticket, however often it is closed and 
     ($this->say)($this->ana);
     $work();
     expect(($this->to)())->toContain('secret-colleague'); // And after a while it is at once again.
-});
+})->with(['a cache that keeps numbers' => 'array', 'a cache that gives them back as text' => 'text']);
 
 it('has one mail of what happened twice before a slow queue came to it', function () {
     $work = slowQueue();

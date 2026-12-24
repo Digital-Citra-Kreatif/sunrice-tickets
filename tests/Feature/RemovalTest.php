@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
@@ -39,6 +40,14 @@ beforeEach(function () {
     answer($this->own, 'Dear Ana, secret-own', [pdf()]);
     $this->others = ticket($this->olga, $this->bakery, 'Of Olga', 'Of Olga', [picture()]);
     $this->files = fn (): int => count(Storage::disk('local')->allFiles());
+    $this->tick = fn () => $this->artisan('tickets:tick')->assertSuccessful()->run();
+    $this->lose = function (User ...$people): Closure { // Their rows are gone, and nobody is told. What comes back puts them back.
+        $rows = DB::table('users')->whereIn('id', array_column($people, 'id'));
+        $kept = $rows->get()->map(fn (object $row): array => (array) $row)->all();
+        $rows->delete();
+
+        return fn () => DB::table('users')->insert($kept);
+    };
 });
 
 it('takes the texts and files out of the tickets of somebody who is removed, and closes them', function (Closure $remove, bool $stays) {
@@ -141,7 +150,10 @@ it('tries again for who is gone and whose texts stayed, also while tickets are o
     $gone->call($this);
     expect($this->own->refresh()->subject)->toBe('secret-own');
     settings(['tickets' => false]);
-    $this->artisan('tickets:tick')->assertSuccessful()->run();
+    ($this->tick)();
+    expect($this->own->refresh()->subject)->toBe('secret-own'); // They could be missing for a moment only.
+    $this->travel(1)->days();
+    ($this->tick)();
     expect(json_encode([DB::table('support_tickets')->get(), DB::table('support_messages')->get()]))->not->toContain('secret-own')
         ->and([($this->files)(), $this->others->refresh()->subject, $this->own->refresh()->state])->toBe([1, 'Of Olga', State::Closed]);
 })->with([
@@ -158,7 +170,53 @@ it('tries again for who is gone and whose texts stayed, also while tickets are o
 
 it('leaves the texts of who is only put away to the command too', function () {
     config(['auth.providers.users.model' => PutAway::class]);
-    expect(app(Conversation::class)->leftBehind())->toBe([]);
     PutAway::query()->findOrFail($this->ana->id)->delete();
-    expect(PutAway::query()->find($this->ana->id))->toBeNull()->and(app(Conversation::class)->leftBehind())->toBe([]);
+    ($this->tick)();
+    $this->travel(2)->days();
+    ($this->tick)();
+    expect(PutAway::query()->find($this->ana->id))->toBeNull()->and($this->own->refresh()->subject)->toBe('secret-own');
+});
+
+/** Runs the command every hour, and says after which hours the texts of Ana were gone. */
+function hourly(int $hours): array
+{
+    $gone = [];
+    foreach (range(1, $hours) as $hour) {
+        test()->travel(1)->hours();
+        (test()->tick)();
+        test()->own->refresh()->subject === null && $gone[] = $hour;
+    }
+
+    return $gone;
+}
+
+it('waits a day in which somebody is missing in every run', function () {
+    ($this->lose)($this->ana);
+    ($this->tick)();
+    expect(hourly(25))->toBe([24, 25])->and(($this->files)())->toBe(1);
+});
+
+it('starts the day again when somebody was back in between', function () {
+    $back = ($this->lose)($this->ana);
+    expect(hourly(20))->toBe([]);
+    $back();
+    expect(hourly(1))->toBe([]);
+    ($this->lose)($this->ana);
+    expect(hourly(24))->toBe([])->and(hourly(1))->toBe([1]);
+});
+
+it('starts the day again when the cache forgot it', function () {
+    ($this->lose)($this->ana);
+    expect(hourly(20))->toBe([]);
+    Cache::flush();
+    expect(hourly(24))->toBe([])->and(hourly(1))->toBe([1]);
+});
+
+it('empties nothing while there are no people at all', function () {
+    DB::table($this->bakery->getTable())->delete(); // The database keeps an owner as long as there is a workspace.
+    ($this->lose)($this->ana);
+    $back = ($this->lose)(...User::query()->get());
+    expect(User::query()->count())->toBe(0)->and(hourly(30))->toBe([])->and($this->others->refresh()->subject)->toBe('Of Olga');
+    $back(); // Half of the restore: the row of Ana isn't there yet, and the day only starts now.
+    expect(hourly(24))->toBe([])->and(($this->files)())->toBe(3)->and(hourly(1))->toBe([1]);
 });
