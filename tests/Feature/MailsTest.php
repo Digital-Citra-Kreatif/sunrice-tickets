@@ -206,6 +206,10 @@ it('says nothing of what is in the ticket, and where to read it', function (stri
         expect($said)->not->toContain('secret-')->toContain("https://real.example.com/{$where}/tickets/{$this->ticket->id}")
             ->and($mail->getSubject())->toContain("#{$this->ticket->id}")->toMatch($where === 'app' && $locale === 'id' ? '/^Tiket /' : '/icket #/')
             ->and($mail->getAttachments())->toBe([]);
+        // Laravel's own lines around it too: under the button, and at the end.
+        if ($where === 'app' && $locale === 'id') {
+            expect($said)->toContain('tidak berfungsi? Salin alamat ini')->toContain('Hak cipta')->not->toContain('trouble')->not->toContain('rights reserved');
+        }
     }
 })->with([['en', 'Regards'], ['id', 'Salam']]);
 

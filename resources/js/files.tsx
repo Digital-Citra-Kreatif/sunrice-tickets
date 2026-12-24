@@ -16,7 +16,8 @@ const about = (file: File | undefined, files: File[], why: string) => (file && f
 
 /** Why these can't be sent. The server says the same: this only says it before a long upload. */
 export function problem(files: File[], limits: FileLimits | null): string | undefined {
-    if (limits === null || files.length === 0) return undefined;
+    if (files.length === 0) return undefined;
+    if (limits === null) return t('You can\'t send files now. Send your message without them.');
     if (files.length > limits.count) return t('Send :count files at most.', { count: limits.count });
     const other = files.find(({ type }) => type !== '' && !TYPES.includes(type));
     if (other) return about(other, files, t('Choose a JPG, PNG, WebP or PDF.'));
@@ -30,8 +31,10 @@ export function problem(files: File[], limits: FileLimits | null): string | unde
 
 export function Files({ form, limits }: { form: Form; limits: FileLimits | null }) {
     const input = useRef<HTMLInputElement>(null);
+    const place = useRef<HTMLDivElement>(null);
     const { files } = form.data;
-    if (limits === null) return null;
+    // Switched off while somebody was writing: what they chose can still be taken out.
+    if (limits === null && files.length === 0) return null;
     const refused = Object.entries(form.errors as Record<string, string>).filter(([field]) => field.startsWith('files'));
     const now = problem(files, limits);
     const set = (chosen: File[]) => {
@@ -39,8 +42,9 @@ export function Files({ form, limits }: { form: Form; limits: FileLimits | null 
         form.setData('files', chosen);
     };
 
+    // The button that takes a file out goes with it: the keyboard goes on from here.
     return (
-        <div className="tickets:grid tickets:min-w-0 tickets:gap-2">
+        <div ref={place} tabIndex={-1} className="tickets:grid tickets:min-w-0 tickets:gap-2 tickets:outline-none">
             {files.length > 0 && (
                 <ul className="tickets:grid tickets:gap-2">
                     {files.map((file, at) => (
@@ -48,7 +52,7 @@ export function Files({ form, limits }: { form: Form; limits: FileLimits | null 
                             <Preview file={file} />
                             <span className="tickets:min-w-0 tickets:flex-1 tickets:truncate">{file.name}</span>
                             <span className="tickets:shrink-0 tickets:text-muted-foreground">{t(':size MB', { size: megabytes(file.size / 1024) })}</span>
-                            <Button type="button" variant="ghost" size="icon" className="tickets:size-8 tickets:shrink-0" disabled={form.processing} aria-label={t('Take out :name', { name: file.name })} onClick={() => set(files.filter((_, other) => other !== at))}><X aria-hidden="true" /></Button>
+                            <Button type="button" variant="ghost" size="icon" className="tickets:size-8 tickets:shrink-0" disabled={form.processing} aria-label={t('Take out :name', { name: file.name })} onClick={() => { set(files.filter((_, other) => other !== at)); place.current?.focus(); }}><X aria-hidden="true" /></Button>
                         </li>
                     ))}
                 </ul>
@@ -58,11 +62,11 @@ export function Files({ form, limits }: { form: Form; limits: FileLimits | null 
                     {now ?? refused.map(([field, why]) => <p key={field}>{about(files[Number(field.split('.')[1])], files, why)}</p>)}
                 </div>
             )}
-            <div className="tickets:flex tickets:flex-wrap tickets:items-center tickets:gap-x-3 tickets:gap-y-2 tickets:text-sm tickets:text-muted-foreground">
+            {limits !== null && <div className="tickets:flex tickets:flex-wrap tickets:items-center tickets:gap-x-3 tickets:gap-y-2 tickets:text-sm tickets:text-muted-foreground">
                 <input ref={input} type="file" multiple accept={TYPES.join(',')} hidden onChange={({ target }) => { set([...files, ...(target.files ?? [])]); target.value = ''; }} />
                 <Button type="button" variant="outline" size="sm" disabled={form.processing || files.length >= limits.count} aria-describedby="files-help" onClick={() => input.current?.click()}><Paperclip aria-hidden="true" />{t('Attach files')}</Button>
                 <span id="files-help">{form.processing && files.length > 0 ? t('Sending: :percent%', { percent: Math.round(form.progress?.percentage ?? 0) }) : t('JPG, PNG, WebP or PDF, :size MB at most.', { size: megabytes(limits.kilobytes) })}</span>
-            </div>
+            </div>}
         </div>
     );
 }

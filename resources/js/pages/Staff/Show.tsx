@@ -61,7 +61,9 @@ function Desk({ url, filters, ticket, messages, customer, workspace, owner, plan
 
     const refused = (errors: Record<string, string>) => setWarned(errors.seen !== undefined);
     const caughtUp = (page: { props: object }) => {
-        setRead(latest((page.props as Props).messages));
+        const { messages } = page.props as Partial<Props>;
+        if (messages === undefined) return; // It went on to the list.
+        setRead(latest(messages));
         setWarned(false);
     };
     const send = (goOn: boolean) => {
@@ -180,7 +182,7 @@ function Desk({ url, filters, ticket, messages, customer, workspace, owner, plan
 /** What staff keep for themselves, saved as it is chosen. */
 function Arrange({ url, ticket, colleagues, categories, disabled }: { url: string; ticket: Props['ticket']; colleagues: Props['colleagues']; categories: string[]; disabled: boolean }) {
     const [busy, setBusy] = useState(false);
-    const none = 'none';
+    const none = ' none'; // No category begins with a space, so none can be this.
     const save = (name: string, value: string | null) => router.patch(url, { [name]: value }, { preserveScroll: true, preserveState: true, onStart: () => setBusy(true), onFinish: () => setBusy(false) });
     const choices: { id: string; label: string; value: string; options: [string, string][] }[] = [
         { id: 'assignee_id', label: t('Handled by'), value: ticket.assigneeId?.toString() ?? none, options: [[none, t('Not taken yet')], ...[...colleagues].sort((a, b) => Number(b.you) - Number(a.you)).map(({ id, name, you }): [string, string] => [id.toString(), you ? `${name} (${t('you')})` : name])] },
