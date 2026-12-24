@@ -4,16 +4,24 @@ declare(strict_types=1);
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
 use PHPUnit\Framework\AssertionFailedError;
 use Sunrice\Saas\Workspaces\Workspace;
 use Sunrice\Tickets\CustomerTickets;
+use Sunrice\Tickets\Message;
 use Sunrice\Tickets\Tests\Customer\Walk;
 use Sunrice\Tickets\Ticket;
+use Workbench\App\Models\User;
 
 it('shows everybody their own tickets, and that there are no others', function (string $who) {
     (new Walk)->as($who);
 })->with(array_keys(Walk::people()));
+
+it('tells nobody what staff do for themselves', function (string $who) {
+    (new Walk)->meanwhile($who);
+})->with(['the opener, who is a member', 'the owner, who was that when they were opened', 'the owner before, who is a workspace admin now', 'a workspace admin', 'staff with every permission']);
 
 it('asks every route there is', function () {
     $routes = [];
@@ -25,22 +33,27 @@ it('asks every route there is', function () {
     expect($routes)->toEqualCanonicalizing(Walk::routes());
 });
 
-it('notices when the rule leaks', function (CustomerTickets $leaking) {
-    app()->instance(CustomerTickets::class, $leaking);
-    $noticed = [];
+/** What goes wrong first when everybody walks through it, or null. */
+function noticed(string $walks): ?string
+{
     $walk = new Walk;
     foreach (array_keys(Walk::people()) as $who) {
         DB::beginTransaction();
         try {
-            (clone $walk)->as($who);
+            (clone $walk)->{$walks}($who);
         } catch (AssertionFailedError $e) {
-            $noticed[] = $e->getMessage();
-            break;
+            return $e->getMessage();
         } finally {
             DB::rollBack();
         }
     }
-    expect($noticed)->toHaveCount(1)->and($noticed[0])->toMatch('/shows it|isn\'t what they see|is answered differently|changes something/');
+
+    return null;
+}
+
+it('notices when the rule leaks', function (CustomerTickets $leaking) {
+    app()->instance(CustomerTickets::class, $leaking);
+    expect(noticed('as'))->toMatch('/shows it|isn\'t what they see|is answered differently|changes something/');
 })->with([
     'there is no rule' => [fn () => new class extends CustomerTickets
     {
@@ -77,4 +90,29 @@ it('notices when the rule leaks', function (CustomerTickets $leaking) {
             return Ticket::query()->where(fn (Builder $query) => $query->whereIn('workspace_id', Workspace::query()->accessibleTo($user)->pluck('id'))->orWhereIn('id', parent::of($user)->select('id')));
         }
     }],
+]);
+
+it('notices when something of staff gets out', function (Closure $fault, string $walks, string $says) {
+    $fault();
+    expect(noticed($walks))->toContain($says);
+})->with([
+    'the notes' => [fn () => app()->instance(CustomerTickets::class, new class extends CustomerTickets
+    {
+        public function messages(Ticket $ticket): Collection
+        {
+            return $ticket->messages()->orderBy('id')->get();
+        }
+    }), 'as', 'shows it'],
+    'a list that goes by the last change' => [fn () => app()->instance(CustomerTickets::class, new class extends CustomerTickets
+    {
+        public function of(?Authenticatable $user): Builder
+        {
+            return parent::of($user)->orderByDesc('updated_at');
+        }
+    }), 'meanwhile', 'changes with what staff do'],
+    'a ticket as it is in the database' => [fn () => Inertia::share('more', fn () => Ticket::query()->first()?->toArray()), 'as', 'shows a column'],
+    'a priority by another name' => [fn () => Inertia::share('more', fn () => Ticket::query()->sum('priority')), 'meanwhile', 'changes with what staff do'],
+    'who does it' => [fn () => Inertia::share('more', fn () => User::query()->find(Ticket::query()->max('assignee_id'))?->name), 'as', 'shows it'],
+    'who does it, by number' => [fn () => Inertia::share('more', fn () => Ticket::query()->max('assignee_id')), 'meanwhile', 'changes with what staff do'],
+    'how many messages there are' => [fn () => Inertia::share('more', fn () => Message::query()->count()), 'meanwhile', 'changes with what staff do'],
 ]);

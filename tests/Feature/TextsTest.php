@@ -10,8 +10,10 @@ function saidTexts(): array
     $text = "'((?:[^'\\\\]|\\\\.)*)'";
     $said = [];
     foreach (Finder::create()->files()->in([__DIR__.'/../../src', __DIR__.'/../../resources'])->name(['*.php', '*.ts', '*.tsx']) as $file) {
-        preg_match_all("/(?:(?:\b__|\bt)\(|->label\(){$text}/", $file->getContents(), $matches);
-        $said = [...$said, ...array_map(stripslashes(...), $matches[1])];
+        $code = $file->getContents();
+        preg_match_all("/(?:(?:\b__|\bt)\(|->(?:label|help|title|short)\(|Permission::make\([^,]+, ){$text}/", $code, $matches);
+        preg_match_all("/->manage\({$text}/", $code, $did);
+        $said = [...$said, ...array_map(stripslashes(...), $matches[1]), ...array_map(fn (string $verb): string => "activity: {$verb}", $did[1])];
     }
 
     return array_values(array_unique($said));

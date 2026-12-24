@@ -22,3 +22,13 @@ export const day = (moment: string) => new Date(moment).toLocaleDateString(langu
 
 /** "31 Mar 2027, 14:30" */
 export const time = (moment: string) => new Date(moment).toLocaleString(language(), { dateStyle: 'medium', timeStyle: 'short' });
+
+const units: [Intl.NumberFormatOptions['unit'], number][] = [['day', 86400], ['hour', 3600], ['minute', 60]];
+
+/** "3 days", from then until now, in the largest unit that fits. */
+export function since(moment: string): string {
+    const seconds = Math.max(60, (Date.now() - new Date(moment).getTime()) / 1000);
+    const [unit, size] = units.find(([, length]) => seconds >= length) ?? ['minute', 60];
+
+    return new Intl.NumberFormat(language(), { style: 'unit', unit, unitDisplay: 'long' }).format(Math.floor(seconds / size));
+}

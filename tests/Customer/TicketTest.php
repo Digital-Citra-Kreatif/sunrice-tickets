@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
 use Sunrice\Admin\Security\AccountGuard;
-use Sunrice\Saas\Plans\SubscriptionStatus;
 use Sunrice\Tickets\Kind;
 use Sunrice\Tickets\Message;
 use Sunrice\Tickets\State;
+use Sunrice\Tickets\Tests\Sales;
 use Sunrice\Tickets\Ticket;
 use Workbench\App\Models\User;
 
@@ -45,9 +45,9 @@ describe('opening one', function () {
         customer($person)->get('/app/tickets/'.Ticket::query()->sole()->id)->assertOk();
     })->with([
         'without a workspace' => [fn () => user('Nia')],
-        'a plan that is over' => [fn () => tap($this->olga, fn (User $olga) => subscribe($olga, SubscriptionStatus::Ended))],
-        'a plan that wasn\'t paid in time' => [fn () => tap($this->olga, fn (User $olga) => subscribe($olga, SubscriptionStatus::Grace))],
-        'an invoice to pay' => [fn () => tap($this->olga, owe(...))],
+        'a plan that is over' => [fn () => tap($this->olga, Sales::ended(...))],
+        'a plan that wasn\'t paid in time' => [fn () => tap($this->olga, Sales::late(...))],
+        'an invoice to pay' => [fn () => tap($this->olga, Sales::owes(...))],
     ]);
 
     it('works about a workspace that isn\'t in use', function () {

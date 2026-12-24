@@ -6,6 +6,8 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Session;
 use Sunrice\Tickets\CustomerTickets;
+use Sunrice\Tickets\Http\CustomerTicketsController;
+use Sunrice\Tickets\TicketsCustomerPlugin;
 use Symfony\Component\Finder\Finder;
 
 arch('every file declares strict types')
@@ -23,16 +25,25 @@ arch('the rule is read from the database every time, and never from the Gate, wh
 /** @return list<string> the files in src/ where this is */
 function filesWith(string $pattern): array
 {
-    $files = Finder::create()->files()->in(__DIR__.'/../../src')->contains($pattern)->sortByName();
+    $files = Finder::create()->files()->in(__DIR__.'/../../src')->contains($pattern);
 
-    return array_values(array_map(fn (SplFileInfo $file): string => $file->getFilename(), iterator_to_array($files)));
+    return collect($files)->map(fn (SplFileInfo $file): string => $file->getFilename())->sort()->values()->all();
 }
 
-it('looks for tickets and messages of customers in one place', function () {
-    expect(filesWith('/(Ticket|Message)::(?!class|query\b)\w+\(|(Ticket|Message)::query\(|support_(tickets|messages|files)|messages\(\)->(?!forceCreate)/'))
-        ->toBe(['CustomerTickets.php', 'Message.php', 'Ticket.php', 'TicketsServiceProvider.php']); // The last three have the name of a table.
+arch('what is of staff is used by nothing of customers')
+    ->expect('Sunrice\Tickets\Staff')
+    ->not->toBeUsedIn([CustomerTickets::class, CustomerTicketsController::class, TicketsCustomerPlugin::class]);
+
+it('looks for tickets in one place for customers, and in one for staff', function () {
+    expect(filesWith('/(Ticket|Message)::(?!class|query\b)\w+\(|(Ticket|Message)::query\(|support_(tickets|messages|files)|messages\(\)->(?!forceCreate|max\()/'))
+        ->toBe(['CustomerTickets.php', 'Message.php', 'StaffTickets.php', 'StaffTicketsController.php', 'Ticket.php', 'TicketsServiceProvider.php']); // Three of them have the name of a table.
 });
 
 it('writes tickets and messages in one place', function () {
     expect(filesWith('/new Ticket\b|new Message\b|forceCreate|forceFill|->save\(|->update\(|->delete\(/'))->toBe(['Conversation.php', 'Ticket.php']);
+});
+
+it('uses the models of plans and invoices in one helper of the tests', function () {
+    $files = Finder::create()->files()->in(__DIR__.'/..')->contains('/^use Sunrice\\\\Saas\\\\(Billing|Limits|Plans)\\\\/m');
+    expect(array_values(array_map(fn (SplFileInfo $file): string => $file->getFilename(), iterator_to_array($files))))->toBe(['Sales.php']);
 });

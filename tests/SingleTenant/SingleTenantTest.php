@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Spatie\Permission\Models\Role;
 use Sunrice\Tickets\CustomerTickets;
 use Sunrice\Tickets\Kind;
 use Sunrice\Tickets\State;
@@ -20,4 +21,11 @@ it('has no tickets for anybody in single tenant, and keeps those there are', fun
     }
     app('auth')->forgetGuards();
     $this->get('/admin/login')->assertOk();
+
+    // Nothing of it with staff either, whoever asks.
+    $sue = user('Sue')->assignRole(Role::findOrCreate('super-admin'));
+    foreach (['/admin/tickets', "/admin/tickets/{$ticket->id}", '/admin/settings/tickets'] as $page) {
+        desk($sue)->get($page)->assertNotFound();
+    }
+    desk($sue)->get('/admin')->assertOk()->assertDontSee('tickets');
 });
