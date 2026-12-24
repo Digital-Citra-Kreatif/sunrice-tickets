@@ -53,6 +53,20 @@ class CustomerTickets
     }
 
     /**
+     * Who of the customer's side can read it now. Only who opened it and who
+     * owned its workspace then ever could.
+     *
+     * @return list<Model&Authenticatable>
+     */
+    public function readers(Ticket $ticket): array
+    {
+        return array_values(array_filter(
+            People::find([$ticket->opener_id, $ticket->owner_id]),
+            fn (Model $person): bool => $person instanceof Authenticatable && $this->of($person)->whereKey($ticket->id)->exists(),
+        ));
+    }
+
+    /**
      * What they read in a ticket they see, the oldest first. Without the ids:
      * a gap between two would show that there is a note.
      *

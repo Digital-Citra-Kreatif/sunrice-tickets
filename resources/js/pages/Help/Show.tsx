@@ -3,10 +3,9 @@ import { Button, Card, CardContent, CardFooter, PageHeader, Textarea, useBreadcr
 import { Head, Link, useForm } from '@inertiajs/react';
 import { Check } from 'lucide-react';
 import type { ChangeEvent, FormEvent } from 'react';
+import { Conversation, type Message } from '../../conversation';
 import { Field, OnlyLooking } from '../../form';
-import { State, subject, time, type Ticket } from '../../ticket';
-
-interface Message { side: 'customer' | 'staff'; name: string; /** Null once it was removed. */ body: string | null; at: string }
+import { State, subject, type Ticket } from '../../ticket';
 
 interface Props { url: string; ticket: Ticket & { takesReplies: boolean }; messages: Message[]; limits: { body: number }; impersonating: boolean }
 
@@ -22,22 +21,7 @@ export default function HelpShow({ url, ticket, messages, limits, impersonating 
                     <Button variant="outline" disabled={closing.processing || impersonating} onClick={() => closing.post(`${url}/${ticket.id}/close`, { preserveScroll: true })}><Check aria-hidden="true" />{t('Mark as done')}</Button>
                 )} />
             {impersonating && <OnlyLooking />}
-            <Card className="tickets:gap-0 tickets:overflow-hidden tickets:py-0">
-                <ol className="tickets:divide-y tickets:divide-border">
-                    {messages.map((message, index) => (
-                        <li key={index} className={`tickets:px-4 tickets:py-4 tickets:sm:px-6 ${message.side === 'staff' ? 'tickets:bg-muted/60' : ''}`}>
-                            <div className="tickets:flex tickets:flex-wrap tickets:items-baseline tickets:justify-between tickets:gap-x-3 tickets:text-sm">
-                                <span className="tickets:font-medium tickets:[overflow-wrap:anywhere]">{message.name}</span>
-                                <time dateTime={message.at} className="tickets:text-[0.8125rem] tickets:text-muted-foreground">{time(message.at)}</time>
-                            </div>
-                            {/* Text, whatever is typed: an address in it is no link. */}
-                            {message.body === null
-                                ? <p className="tickets:mt-1.5 tickets:text-sm tickets:text-muted-foreground tickets:italic">{t('Removed')}</p>
-                                : <p dir="auto" className="tickets:mt-1.5 tickets:text-sm tickets:leading-relaxed tickets:whitespace-pre-wrap tickets:[overflow-wrap:anywhere]">{message.body}</p>}
-                        </li>
-                    ))}
-                </ol>
-            </Card>
+            <Conversation messages={messages} />
             {ticket.takesReplies
                 ? <Reply url={`${url}/${ticket.id}/reply`} closed={ticket.state === 'closed'} most={limits.body} disabled={impersonating} />
                 : (

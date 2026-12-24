@@ -47,19 +47,19 @@ The three tables with their indexes, the one class with the rule, `Conversation`
 
 **Accepted when**
 
-- [ ] Every cell of the staff side of the matrix in section 3 has a test, with the server asked directly and not only the button hidden.
-- [ ] No role has a permission by itself. In single tenant the plugin is left out, and roles keep their permissions after a sync.
-- [ ] The list starts with who waits longest. Notes, priority and assignment don't move a ticket. A second message of a waiting customer doesn't either.
-- [ ] Two answers from the same page: one goes in, the other keeps its text and shows what is new. On MariaDB with two connections once.
-- [ ] A note that says a secret word: the word is in no page prop, list, search or error of the customer panel, and nothing of the ticket there changes, the order of the list included.
-- [ ] The name of the plan is that of the owner, or of the person for an own ticket. Links to saas pages only with the permission of saas.
-- [ ] A ticket nobody can read any more says so and takes no answer.
-- [ ] The activity log has no subject and no text.
-- [ ] Turning it off asks nothing to be deleted, and turning it on again shows everything.
+- [x] Every cell of the staff side of the matrix in section 3 has a test, with the server asked directly and not only the button hidden.
+- [x] No role has a permission by itself. In single tenant the plugin is left out, and roles keep their permissions after a sync.
+- [x] The list starts with who waits longest. Notes, priority and assignment don't move a ticket. A second message of a waiting customer doesn't either.
+- [x] Two answers from the same page: one goes in, the other keeps its text and shows what is new. On MariaDB with two connections once.
+- [x] A note that says a secret word: the word is in no page prop, list, search or error of the customer panel, and nothing of the ticket there changes, the order of the list included.
+- [x] The name of the plan is that of the owner, or of the person for an own ticket. Links to saas pages only with the permission of saas.
+- [x] A ticket nobody can read any more says so and takes no answer.
+- [x] The activity log has no subject and no text.
+- [x] Turning it off asks nothing to be deleted, and turning it on again shows everything.
 
 ## 4. Files, mails, closing, removing a person
 
-Files on both sides with the route that sends them, the five mails, `tickets:tick`, and the listeners for anonymizing and deleting.
+Files on both sides with the route that sends them, the five mails, `tickets:tick`, and the listeners for anonymizing and deleting. The three settings that go with them.
 
 **Accepted when**
 
@@ -68,6 +68,7 @@ Files on both sides with the route that sends them, the five mails, `tickets:tic
 - [ ] Each file answers with `nosniff`, the sandbox policy and `no-store`. A public disk is refused.
 - [ ] A transaction that fails leaves no file behind.
 - [ ] No mail has the subject, text, category or workspace. The test looks for secret words in the HTML, the plain text and the subject line.
+- [ ] Staff get the mail about a new ticket. In a request of the customer panel nobody has a permission of staff (Sunrice Admin sees to that), so who gets it is decided in the job, not there.
 - [ ] A mail that waits while the person is removed, locked or loses the permission is not sent.
 - [ ] A mail to an Indonesian customer is Indonesian when an English colleague answers.
 - [ ] Closing: the mail first, two days later closed, once each, also when the command runs twice. After a month without the command the customer is warned again before anything closes.

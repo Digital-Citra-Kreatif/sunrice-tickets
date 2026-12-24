@@ -55,7 +55,13 @@ final class TicketsCustomerPlugin extends BasePlugin
                 });
             });
         });
-        $panel->bundle(PluginBundle::make('tickets')->named('Sunrice Tickets')
-            ->publishedFrom(dirname(__DIR__).'/dist', public_path('vendor/sunrice-tickets'))->module('admin.js')->style('admin.css')->pages('Tickets/'));
+        $panel->bundle(self::bundle());
+    }
+
+    /** @internal the pages of customers and of staff */
+    public static function bundle(): PluginBundle
+    {
+        return PluginBundle::make('tickets')->named('Sunrice Tickets')
+            ->publishedFrom(dirname(__DIR__).'/dist', public_path('vendor/sunrice-tickets'))->module('admin.js')->style('admin.css')->pages('Tickets/');
     }
 }

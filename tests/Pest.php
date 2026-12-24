@@ -7,23 +7,17 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Spatie\Permission\Models\Permission;
 use Sunrice\Account\Facades\Account;
-use Sunrice\Saas\Billing\BillingSettings;
-use Sunrice\Saas\Billing\Invoices;
-use Sunrice\Saas\Limits\AccessSettings;
-use Sunrice\Saas\Plans\Interval;
-use Sunrice\Saas\Plans\PlanSettings;
-use Sunrice\Saas\Plans\Product;
-use Sunrice\Saas\Plans\Subscriptions;
-use Sunrice\Saas\Plans\SubscriptionStatus;
+use Sunrice\Admin\Panel;
+use Sunrice\Admin\Panels;
 use Sunrice\Saas\Workspaces\Member;
 use Sunrice\Saas\Workspaces\Role;
 use Sunrice\Saas\Workspaces\Workspace;
 use Sunrice\Saas\Workspaces\Workspaces;
 use Sunrice\Tickets\Conversation;
-use Sunrice\Tickets\Kind;
-use Sunrice\Tickets\State;
 use Sunrice\Tickets\Tests\Concurrency\ConcurrencyTestCase;
+use Sunrice\Tickets\Tests\Sales;
 use Sunrice\Tickets\Tests\SingleTenantTestCase;
 use Sunrice\Tickets\Tests\TestCase;
 use Sunrice\Tickets\Ticket;
@@ -33,9 +27,9 @@ use Workbench\App\Models\User;
 $on = function () {
     Notification::fake(); // The mails of Sunrice SaaS take longer than a small test.
     settings();
-    app(AccessSettings::class)->fill(['freeLimits' => ['workspaces' => null]])->save(); // What a plan has room for isn't asked here.
+    Sales::noLimits();
 };
-pest()->extend(TestCase::class)->beforeEach($on)->in('Customer', 'Feature');
+pest()->extend(TestCase::class)->beforeEach($on)->in('Customer', 'Feature', 'Staff');
 pest()->extend(SingleTenantTestCase::class)->beforeEach($on)->in('SingleTenant');
 pest()->extend(ConcurrencyTestCase::class)->beforeEach(fn () => Notification::fake())->in('Concurrency');
 
@@ -80,17 +74,46 @@ function ticket(User $opener, ?Workspace $workspace = null, string $subject = 'E
     return app(Conversation::class)->open($opener, ['workspace_id' => $workspace?->id, 'subject' => $subject, 'body' => $body]);
 }
 
-/** What staff do, until they have pages of their own. */
-function answer(Ticket $ticket, string $body = 'Try again now.'): void
+/** Somebody who may open the panel of staff, and has these permissions too. */
+function staff(string $name, string ...$permissions): User
 {
-    $ticket->messages()->forceCreate(['author_id' => 999, 'kind' => Kind::Staff, 'body' => $body]);
-    $ticket->turn(State::Answered)->save();
+    foreach (['sunrice.access', ...$permissions] as $permission) {
+        Permission::findOrCreate($permission);
+    }
+
+    return user($name)->givePermissionTo('sunrice.access', ...$permissions);
 }
 
+/** The colleague who does what a test doesn't look at, in the panel of staff. */
+function colleague(): User
+{
+    // A customer may have been here before, and in their panel nobody has a permission.
+    app()->instance(Panel::class, Panels::default());
+    app('auth')->shouldUse('web');
+
+    return User::query()->firstWhere('email', 'secret-colleague@example.com') ?? staff('secret-colleague', 'tickets.view', 'tickets.answer');
+}
+
+function answer(Ticket $ticket, string $body = 'Try again now.'): void
+{
+    app(Conversation::class)->answer(colleague(), $ticket, $body, $ticket->messages()->max('id'));
+    $ticket->refresh();
+}
+
+/** What staff keep for themselves: a note, a priority and who does it. */
 function note(Ticket $ticket, string $body): void
 {
-    $ticket->messages()->forceCreate(['author_id' => 999, 'kind' => Kind::Note, 'body' => $body]);
-    $ticket->forceFill(['priority' => 1, 'assignee_id' => 999])->save();
+    app(Conversation::class)->note(colleague(), $ticket, $body);
+    app(Conversation::class)->arrange($ticket, ['priority' => 1, 'assignee_id' => colleague()->id]);
+    $ticket->refresh();
+}
+
+/** Somebody in the panel of staff. */
+function desk(User $staff): mixed
+{
+    app('auth')->forgetGuards();
+
+    return test()->actingAs($staff, 'web');
 }
 
 /** Somebody in the customer panel, in a session that is open from now. */
@@ -105,24 +128,4 @@ function customer(?Authenticatable $user): mixed
 function props(TestResponse $response): array
 {
     return $response->assertOk()->original->getData()['page']['props'];
-}
-
-/** A plan to sell. Sunrice SaaS has no public way to make one, or one that is over. */
-function product(): Product
-{
-    return Product::query()->forceCreate(['name' => 'Studio', 'includes' => [], 'monthly_price' => 100_000]);
-}
-
-/** Gives this person a plan in this state. */
-function subscribe(User $user, SubscriptionStatus $status): void
-{
-    Subscriptions::start($user->id, product(), Interval::Month)->forceFill(['status' => $status])->save();
-}
-
-/** Gives this person an invoice to pay. */
-function owe(User $user): void
-{
-    (new BillingSettings)->fill(['billing' => true, 'sellerName' => 'PT Contoh Jaya', 'sellerAddress' => 'Jalan Melati 5', 'sellerEmail' => 'billing@example.com'])->save();
-    (new PlanSettings)->fill(['plans' => true])->save();
-    Invoices::issue($user->id, product()->id, Interval::Month, []);
 }

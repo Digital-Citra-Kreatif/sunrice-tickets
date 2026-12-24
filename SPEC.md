@@ -64,7 +64,7 @@ It is asked again at every request, for every page, file and write, and again wh
 | Change the subject, the workspace or a message that was sent | no | no | no | no | no | no | no |
 | Settings | no | no | no | no | no | no | yes |
 
-- `tickets.answer` and the settings do nothing without `tickets.view`. Server and page both ask for it.
+- `tickets.answer` does nothing without `tickets.view`. Server and page both ask for it. The settings have the permission that Sunrice Admin gives every section, and need no other: of tickets that page has only how many are not closed.
 - An own ticket is seen by its opener and by staff, and by nobody else in any workspace.
 - **Workspace admins see only their own**, like members. A ticket can be about money, and saas shows admins none of that (saas SPEC 8.2).
 - Permissions of staff do nothing in the customer panel. A super admin is a stranger there.
@@ -107,7 +107,7 @@ It is asked again at every request, for every page, file and write, and again wh
 | The opener is removed or leaves | They see nothing from the next request. The owner of then still sees it. When they come back, they see it again | The rule says "while they are a member" |
 | Nobody on the customer's side can see it any more | Staff read that above the ticket, and can close it but not answer | An answer to nobody looks like help and isn't |
 | Tickets are off, or the app is single tenant | The rows stay, all pages answer 404, no mail goes out and nothing closes. Mail that waits in the queue is not sent | Off never loses data |
-| Two staff answer at once | The form carries the id of the last message it showed. The ticket is locked, and if there is a newer one, also of the customer, nothing is sent. The page shows what is new, keeps the text, and a second click sends it | The customer never gets two answers that contradict each other |
+| Two staff answer at once | The form carries the id of the last message it showed. The ticket is locked, and if there is a newer one, also of the customer, nothing is sent. The page shows what is new, keeps the text, and a second click sends it. A note counts as something new too, and closing asks the same | Nobody answers or closes what they haven't read. The customer never gets two answers that contradict each other |
 | A customer writes while staff do | Theirs always goes in, and is told nothing about staff | They can't know, and mustn't |
 | Staff are customers too | They may answer their own ticket | An answer gives nobody anything, unlike a limit |
 
@@ -177,11 +177,11 @@ Three tables. The prefix is `support_`, since an app can have tickets of its own
 | Setting | Default | Notes |
 |---|---|---|
 | Tickets | off | The page says how many are open before you turn it off |
-| Categories | none | One per line. Without any, the form doesn't ask |
-| Days until an answered ticket closes | 7 | 3 to 90. From the next run |
+| Categories | none | One per line, 100 characters each. Without any, the form doesn't ask |
+| Days until an answered ticket closes (with the command) | 7 | 3 to 90. From the next run |
 | Days to reopen | 14 | 0 to 90 |
-| Files | on | Off: no new ones. Those that are there stay |
-| Address for new tickets | none | Without one, the dashboard still says it |
+| Files (with the files, plan 4) | on | Off: no new ones. Those that are there stay |
+| Address for new tickets (with the mails) | none | Without one, the dashboard still says it |
 | Text above the form | none | Plain text, 500 characters |
 
 It is a normal settings section of Sunrice Admin. So changes are in its log, and an AI agent of staff can change them only with this permission.
@@ -210,11 +210,12 @@ Both use the components of Sunrice Admin, so they look like the panels, dark mod
 
 **Staff: Tickets** (*Tiket*)
 
-- *List*: "To answer" first, who waits longest on top. Filters: state, mine, nobody's, category, priority. Search by number, subject, name and email address, not in messages: that would be slow, and would need an index of its own.
-- *One ticket*: the conversation with notes in another colour and with a label, two separate boxes for an answer and for a note, so nobody sends one as the other. Beside it: opener, workspace, its owner, **the name of the owner's plan**, assignee, category, priority, other tickets of this person. Links to the customer and the workspace only for who has those permissions of saas.
+- *List*: "To answer" first, who waits longest on top. Filters: state, mine, nobody's, category, priority. Search by number, subject, name and email address, not in messages: that would be slow, and would need an index of its own. Who searches finds tickets in every state. Above the list is how many wait, and how long the first one does, whatever the filters say.
+- *One ticket*: the conversation with notes in another colour and with a label, two separate boxes for an answer and for a note, so nobody sends one as the other. While a note is typed and not saved, no answer goes out. Under the answer are the names of who can read it. Beside it: opener, workspace, its owner, **the name of the owner's plan**, assignee, category, priority, other tickets of this person. Links to the customer and the workspace only for who has those permissions of saas.
+- *The next one*: an answer goes out alone, or goes on to the next ticket. That is who waits longest after this one, by the filters of the list, and then from the top. A ticket that a colleague has is left out, unless the list was filtered by who has it. What was typed never goes along.
 - Who answers a ticket of nobody gets it. Only who may answer can be assigned. Somebody who lost that permission shows as nobody.
 - *Dashboard*: a notice with how many wait, for `tickets.answer`.
-- The activity log gets who did what with which number, and no text.
+- The activity log gets who did what with which number, and which of category, priority and assignee changed. No subject and no text.
 
 **The plan.** `tickets.view` shows its name, and the text of the permission says so. Limits, dates and invoices stay on the page of the customer, behind its own permission. In a member's ticket it is the plan of the owner: it is never in a page of customers.
 

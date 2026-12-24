@@ -18,6 +18,7 @@ use Sunrice\Tickets\Conversation;
 use Sunrice\Tickets\CustomerTickets;
 use Sunrice\Tickets\Kind;
 use Sunrice\Tickets\Message;
+use Sunrice\Tickets\People;
 use Sunrice\Tickets\Ticket;
 use Sunrice\Tickets\TicketsCustomerPlugin;
 use Sunrice\Tickets\TicketSettings;
@@ -55,7 +56,7 @@ final class CustomerTicketsController
             'url' => self::url('index'),
             // With who will read it besides them: the owner, unless that is who writes.
             'workspaces' => Workspace::query()->accessibleTo($user)->with('owner')->orderBy('name')->orderBy('id')->get()
-                ->map(fn (Workspace $workspace): array => ['id' => $workspace->id, 'name' => $workspace->name, 'reader' => $workspace->owner?->is($user) ? null : self::name($workspace->owner)])->all(),
+                ->map(fn (Workspace $workspace): array => ['id' => $workspace->id, 'name' => $workspace->name, 'reader' => $workspace->owner?->is($user) ? null : People::name($workspace->owner)])->all(),
             'categories' => $settings->categories(),
             'intro' => $settings->intro,
             'limits' => ['subject' => Conversation::SUBJECT, 'body' => Conversation::BODY],
@@ -114,26 +115,18 @@ final class CustomerTicketsController
     private static function said(Collection $messages, ?Authenticatable $reader): array
     {
         $panel = app(Panel::class);
-        $people = $panel->getUserModel()::query()->findMany($messages->where('kind', Kind::Customer)->pluck('author_id')->unique()->all())->getDictionary();
+        $people = People::find($messages->where('kind', Kind::Customer)->map(fn (Message $message): int => $message->author_id)->all());
 
         return array_values($messages->map(fn (Message $message): array => [
             'side' => $message->kind->value,
             'name' => match (true) {
                 $message->kind !== Kind::Customer => $panel->brandName(),
                 $message->author_id === $reader?->getAuthIdentifier() => __('You'),
-                default => self::name($people[$message->author_id] ?? null),
+                default => People::name($people[$message->author_id] ?? null),
             },
             'body' => $message->body,
             'at' => $message->created_at->toIso8601ZuluString(),
         ])->all());
-    }
-
-    /** Their address isn't for everybody, so it doesn't stand in for a name. */
-    private static function name(?Model $person): string
-    {
-        $name = $person?->getAttribute('name');
-
-        return is_string($name) && trim($name) !== '' ? $name : __('Someone without a name');
     }
 
     private static function person(Request $request): Model&Authenticatable

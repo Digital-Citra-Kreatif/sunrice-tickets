@@ -20,6 +20,7 @@ use Sunrice\Admin\Security\AccountGuard;
 use Sunrice\Saas\Workspaces\Member;
 use Sunrice\Saas\Workspaces\Role;
 use Sunrice\Saas\Workspaces\Workspace;
+use Sunrice\Tickets\Conversation;
 use Sunrice\Tickets\Ticket;
 use Sunrice\Tickets\TicketsCustomerPlugin;
 use Workbench\App\Models\User;
@@ -214,6 +215,35 @@ final class Walk
         }
     }
 
+    /**
+     * What staff do for themselves changes nothing of what somebody is sent:
+     * no word, number, time or place in the list.
+     */
+    public function meanwhile(string $who): void
+    {
+        [$user, $sees] = self::people()[$who]($this);
+        $look = function () use ($user, $sees): array {
+            $pages = [];
+            foreach (self::LISTS as $route => $method) {
+                $pages[$route] = $this->ask($user, $method, $route)['said'];
+            }
+            foreach ($sees as $name) {
+                $pages[$name] = $this->ask($user, 'GET', 'show', $this->tickets[$name]->id)['said'];
+            }
+
+            return $pages;
+        };
+        $before = $look();
+        foreach (array_reverse($this->tickets) as $ticket) {
+            test()->travel(1)->minutes();
+            app(Conversation::class)->note(colleague(), $ticket, 'secret-note');
+            app(Conversation::class)->arrange($ticket, ['priority' => -1, 'assignee_id' => null]);
+        }
+        foreach ($look() as $page => $said) {
+            Assert::assertSame($before[$page], $said, "{$page}, read by {$who}, changes with what staff do for themselves.");
+        }
+    }
+
     /** What only staff or the server decide. */
     private static function forged(): array
     {
@@ -222,8 +252,9 @@ final class Walk
 
     private function ticket(string $name, User $opener, ?Workspace $workspace = null): Ticket
     {
+        test()->travel(1)->minutes(); // So the list has an order.
         $ticket = ticket($opener, $workspace, "secret-{$name}", "secret-{$name}");
-        note($ticket, 'secret-note');
+        note($ticket, 'secret-note'); // By secret-colleague, who has it then, with a high priority.
         answer($ticket, "secret-{$name}");
 
         return $ticket;
@@ -238,9 +269,10 @@ final class Walk
     /** @param  array<string>  $unseen */
     private function assertNothingOf(array $unseen, array $answer, string $is): void
     {
-        foreach ([...$unseen, 'note'] as $name) {
+        foreach ([...$unseen, 'note', 'colleague'] as $name) {
             Assert::assertStringNotContainsString("secret-{$name}", $answer['said'], "{$is}, shows it.");
         }
+        Assert::assertDoesNotMatchRegularExpression('/"(priority|assignee|author|owner|opener|updated|warned)(_\w+|[A-Z]\w*)?":/', $answer['said'], "{$is}, shows a column.");
     }
 
     /**
