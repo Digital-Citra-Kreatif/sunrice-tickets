@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Spatie\Permission\Models\Permission;
@@ -26,6 +28,7 @@ use Workbench\App\Models\User;
 
 $on = function () {
     Notification::fake(); // The mails of Sunrice SaaS take longer than a small test.
+    Storage::fake('local');
     settings();
     Sales::noLimits();
 };
@@ -69,14 +72,22 @@ function transfer(Workspace $workspace, Member $to): void
 }
 
 /** A ticket as somebody opens it, about this workspace or their own account. */
-function ticket(User $opener, ?Workspace $workspace = null, string $subject = 'Export fails', string $body = 'It stops at half.'): Ticket
+function ticket(User $opener, ?Workspace $workspace = null, string $subject = 'Export fails', string $body = 'It stops at half.', array $files = []): Ticket
 {
-    return app(Conversation::class)->open($opener, ['workspace_id' => $workspace?->id, 'subject' => $subject, 'body' => $body]);
+    return app(Conversation::class)->open($opener, ['workspace_id' => $workspace?->id, 'subject' => $subject, 'body' => $body, 'files' => $files]);
+}
+
+/** A customer may have been here before, and in their panel nobody has a permission. */
+function inTheOffice(): void
+{
+    app()->instance(Panel::class, Panels::default());
+    app('auth')->shouldUse('web');
 }
 
 /** Somebody who may open the panel of staff, and has these permissions too. */
 function staff(string $name, string ...$permissions): User
 {
+    inTheOffice();
     foreach (['sunrice.access', ...$permissions] as $permission) {
         Permission::findOrCreate($permission);
     }
@@ -87,24 +98,32 @@ function staff(string $name, string ...$permissions): User
 /** The colleague who does what a test doesn't look at, in the panel of staff. */
 function colleague(): User
 {
-    // A customer may have been here before, and in their panel nobody has a permission.
-    app()->instance(Panel::class, Panels::default());
-    app('auth')->shouldUse('web');
+    inTheOffice();
 
     return User::query()->firstWhere('email', 'secret-colleague@example.com') ?? staff('secret-colleague', 'tickets.view', 'tickets.answer');
 }
 
-function answer(Ticket $ticket, string $body = 'Try again now.'): void
+function answer(Ticket $ticket, string $body = 'Try again now.', array $files = []): void
 {
-    app(Conversation::class)->answer(colleague(), $ticket, $body, $ticket->messages()->max('id'));
+    app(Conversation::class)->answer(colleague(), $ticket, $body, $ticket->messages()->max('id'), $files);
     $ticket->refresh();
+}
+
+function picture(string $name = 'screen.png', int $width = 8, int $height = 8): UploadedFile
+{
+    return UploadedFile::fake()->image($name, $width, $height);
+}
+
+function pdf(string $name = 'letter.pdf'): UploadedFile
+{
+    return UploadedFile::fake()->createWithContent($name, "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF");
 }
 
 /** What staff keep for themselves: a note, a priority and who does it. */
 function note(Ticket $ticket, string $body): void
 {
     app(Conversation::class)->note(colleague(), $ticket, $body);
-    app(Conversation::class)->arrange($ticket, ['priority' => 1, 'assignee_id' => colleague()->id]);
+    app(Conversation::class)->arrange(colleague(), $ticket, ['priority' => 1, 'assignee_id' => colleague()->id]);
     $ticket->refresh();
 }
 

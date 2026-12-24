@@ -1,11 +1,11 @@
-function le() {
+function xe() {
   const t = globalThis.Sunrice;
   if (!t)
     throw new Error("[sunrice] This script runs outside the Sunrice admin panel (window.Sunrice is missing).");
   return t;
 }
-function $e(t) {
-  const s = le();
+function Ie(t) {
+  const s = xe();
   if (s.version !== 3)
     throw new Error(`[sunrice] This plugin was built for admin runtime 3, but the panel runs ${s.version}. Rebuild it with a matching @imajiner/admin-sdk.`);
   for (const [r, a] of Object.entries(t.pages ?? {}))
@@ -13,29 +13,29 @@ function $e(t) {
   for (const [r, a] of Object.entries(t.lazyPages ?? {}))
     s.registerPageLoader(r, a);
 }
-function n(t, s = {}) {
-  return le().t(t, s);
+function i(t, s = {}) {
+  return xe().t(t, s);
 }
-const oe = globalThis.Sunrice;
-if (!oe) throw new Error("[sunrice] This bundle needs the Sunrice admin panel (window.Sunrice is missing).");
-const e = oe.modules["react/jsx-runtime"], de = globalThis.Sunrice;
-if (!de) throw new Error("[sunrice] This bundle needs the Sunrice admin panel (window.Sunrice is missing).");
-const i = de.modules["@imajiner/admin-sdk/ui"], ue = globalThis.Sunrice;
-if (!ue) throw new Error("[sunrice] This bundle needs the Sunrice admin panel (window.Sunrice is missing).");
-const g = ue.modules["@inertiajs/react"], he = globalThis.Sunrice;
-if (!he) throw new Error("[sunrice] This bundle needs the Sunrice admin panel (window.Sunrice is missing).");
-const N = he.modules.react, He = (t) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(t) ? t : (t.match(/\d+[xX]\d+|[A-Z]?[a-z]+|[A-Z]|\d+/g) ?? []).join("-").toLowerCase();
-function Be(t, s, r = []) {
+const ke = globalThis.Sunrice;
+if (!ke) throw new Error("[sunrice] This bundle needs the Sunrice admin panel (window.Sunrice is missing).");
+const e = ke.modules["react/jsx-runtime"], pe = globalThis.Sunrice;
+if (!pe) throw new Error("[sunrice] This bundle needs the Sunrice admin panel (window.Sunrice is missing).");
+const n = pe.modules["@imajiner/admin-sdk/ui"], ge = globalThis.Sunrice;
+if (!ge) throw new Error("[sunrice] This bundle needs the Sunrice admin panel (window.Sunrice is missing).");
+const f = ge.modules["@inertiajs/react"], fe = globalThis.Sunrice;
+if (!fe) throw new Error("[sunrice] This bundle needs the Sunrice admin panel (window.Sunrice is missing).");
+const w = fe.modules.react, Fe = (t) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(t) ? t : (t.match(/\d+[xX]\d+|[A-Z]?[a-z]+|[A-Z]|\d+/g) ?? []).join("-").toLowerCase();
+function Me(t, s, r = []) {
   if (s == null)
     throw new Error("[lucide]: iconNode is required when icon name is used");
   return {
-    name: He(t),
+    name: Fe(t),
     size: 24,
     node: s,
     ...r.length > 0 ? { aliases: r } : {}
   };
 }
-const Le = (t) => {
+const Ee = (t) => {
   let s = "", r = !1;
   for (const a of t) {
     if (a === "-" || a === "_" || a <= " ") {
@@ -45,17 +45,17 @@ const Le = (t) => {
     s.length === 0 ? s += a.toLowerCase() : s += r ? a.toUpperCase() : a, r = !1;
   }
   return s;
-}, ze = (t) => {
-  const s = Le(t);
+}, Oe = (t) => {
+  const s = Ee(t);
   return s.charAt(0).toUpperCase() + s.slice(1);
-}, q = (...t) => {
+}, G = (...t) => {
   const s = /* @__PURE__ */ new Set();
   for (const r of t)
     if (typeof r == "string")
       for (const a of r.split(/\s+/))
         a && s.add(a);
   return [...s].join(" ");
-}, B = {
+}, H = {
   xmlns: "http://www.w3.org/2000/svg",
   width: 24,
   height: 24,
@@ -66,51 +66,51 @@ const Le = (t) => {
   "stroke-linecap": "round",
   "stroke-linejoin": "round"
 };
-function M(t) {
+function Y(t) {
   return t != null;
 }
-function De(t, s = {}) {
-  const r = s.attributeNames ?? {}, a = (c) => r[c] ?? c, o = t.size ?? t.width ?? B.width, x = t.size ?? t.height ?? B.height, l = t.aliases?.filter((c) => typeof c == "string" && c.trim() !== "").map((c) => `lucide-${c}`) ?? [], k = [...t.name ? [`lucide-${t.name}`] : [], ...l], j = s.className?.split(" ").filter(Boolean) ?? [], f = s.includeDefaultClasses === !1 ? q(...j) : q("lucide", ...k, ...j);
-  let u = s.strokeWidth ?? B["stroke-width"];
+function Ve(t, s = {}) {
+  const r = s.attributeNames ?? {}, a = (c) => r[c] ?? c, l = t.size ?? t.width ?? H.width, m = t.size ?? t.height ?? H.height, o = t.aliases?.filter((c) => typeof c == "string" && c.trim() !== "").map((c) => `lucide-${c}`) ?? [], d = [...t.name ? [`lucide-${t.name}`] : [], ...o], k = s.className?.split(" ").filter(Boolean) ?? [], j = s.includeDefaultClasses === !1 ? G(...k) : G("lucide", ...d, ...k);
+  let h = s.strokeWidth ?? H["stroke-width"];
   if (s.absoluteStrokeWidth) {
-    const c = Number(u) * Number(t.size ?? t.width ?? B.width) / Number(s.size ?? s.width ?? B.width);
-    Number.isFinite(c) && (u = c);
+    const c = Number(h) * Number(t.size ?? t.width ?? H.width) / Number(s.size ?? s.width ?? H.width);
+    Number.isFinite(c) && (h = c);
   }
   return [
     "svg",
     {
-      ...Object.entries(B).reduce((c, [p, m]) => (c[a(p)] = m, c), {}),
+      ...Object.entries(H).reduce((c, [x, g]) => (c[a(x)] = g, c), {}),
       ..."color" in s && s.color && {
         [a("stroke")]: s.color
       },
-      ..."size" in s && M(s.size) && {
+      ..."size" in s && Y(s.size) && {
         [a("width")]: s.size,
         [a("height")]: s.size
       },
-      ..."width" in s && M(s.width) && {
+      ..."width" in s && Y(s.width) && {
         [a("width")]: s.width
       },
-      ..."height" in s && M(s.height) && {
+      ..."height" in s && Y(s.height) && {
         [a("height")]: s.height
       },
-      [a("stroke-width")]: u,
-      ...f && {
-        [a("class")]: f
+      [a("stroke-width")]: h,
+      ...j && {
+        [a("class")]: j
       },
-      [a("viewBox")]: `0 0 ${o} ${x}`,
+      [a("viewBox")]: `0 0 ${l} ${m}`,
       ...s.hasA11yProp === !1 ? {
         [a("aria-hidden")]: "true"
       } : {},
       ..."attributes" in s && s.attributes
     },
     t.node.map((c) => {
-      const [p, m, y] = c, b = s.nonScalingStroke ? { [a("vector-effect")]: "non-scaling-stroke", ...m } : m;
-      return y ? [p, b, y] : [p, b];
+      const [x, g, y] = c, v = s.nonScalingStroke ? { [a("vector-effect")]: "non-scaling-stroke", ...g } : g;
+      return y ? [x, v, y] : [x, v];
     })
   ];
 }
-function _e(t, s = {}) {
-  return De(t, {
+function Ue(t, s = {}) {
+  return Ve(t, {
     ...s,
     attributeNames: {
       ...s.attributeNames,
@@ -122,75 +122,75 @@ function _e(t, s = {}) {
     }
   });
 }
-const Ae = (t) => {
+const Ye = (t) => {
   if (t == null || typeof t != "object")
     return !1;
   for (const s in t)
     if (Object.prototype.hasOwnProperty.call(t, s) && (s.startsWith("aria-") || s === "role" || s === "title") && t[s] != null)
       return !0;
   return !1;
-}, Ie = N.createContext({}), Pe = () => N.useContext(Ie), Re = N.forwardRef(
+}, qe = w.createContext({}), Ke = () => w.useContext(qe), Ge = w.forwardRef(
   ({
     color: t,
     size: s,
     width: r,
     height: a,
-    strokeWidth: o,
-    absoluteStrokeWidth: x,
-    nonScalingStroke: l,
-    className: k = "",
-    children: j,
-    iconNode: f = [],
-    icon: u = {
-      node: f,
+    strokeWidth: l,
+    absoluteStrokeWidth: m,
+    nonScalingStroke: o,
+    className: d = "",
+    children: k,
+    iconNode: j = [],
+    icon: h = {
+      node: j,
       aliases: [],
       size: 24
     },
-    ...d
+    ...u
   }, c) => {
     const {
-      size: p = 24,
-      strokeWidth: m = 2,
+      size: x = 24,
+      strokeWidth: g = 2,
       absoluteStrokeWidth: y = !1,
-      nonScalingStroke: b = !1,
+      nonScalingStroke: v = !1,
       color: C = "currentColor",
-      className: F = ""
-    } = Pe() ?? {}, E = Ae(d), [I, P, R = []] = _e(u, {
+      className: B = ""
+    } = Ke() ?? {}, O = Ye(u), [V, R, W = []] = Ue(h, {
       color: t ?? C,
-      width: r ?? s ?? p,
-      height: a ?? s ?? p,
-      strokeWidth: o ?? m,
-      absoluteStrokeWidth: x ?? y,
-      nonScalingStroke: l ?? b,
-      className: q(F, k),
-      hasA11yProp: E,
-      attributes: d
+      width: r ?? s ?? x,
+      height: a ?? s ?? x,
+      strokeWidth: l ?? g,
+      absoluteStrokeWidth: m ?? y,
+      nonScalingStroke: o ?? v,
+      className: G(B, d),
+      hasA11yProp: O,
+      attributes: u
     });
-    return N.createElement(
-      I,
+    return w.createElement(
+      V,
       {
         ref: c,
-        ...P
+        ...R
       },
       [
-        ...R.map(([L, w]) => N.createElement(L, w)),
-        ...Array.isArray(j) ? j : [j]
+        ...W.map(([I, D]) => w.createElement(I, D)),
+        ...Array.isArray(k) ? k : [k]
       ]
     );
   }
 );
-function $(t, s = [], r = []) {
-  const a = typeof t == "string" ? Be(t, s, r) : t, o = N.forwardRef(
-    ({ className: x, ...l }, k) => N.createElement(Re, {
-      ref: k,
+function N(t, s = [], r = []) {
+  const a = typeof t == "string" ? Me(t, s, r) : t, l = w.forwardRef(
+    ({ className: m, ...o }, d) => w.createElement(Ge, {
+      ref: d,
       icon: a,
-      className: x,
-      ...l
+      className: m,
+      ...o
     })
   );
-  return a.name && (o.displayName = ze(a.name)), o;
+  return a.name && (l.displayName = Oe(a.name)), l;
 }
-const xe = {
+const je = {
   name: "arrow-right",
   size: 24,
   node: [
@@ -198,26 +198,44 @@ const xe = {
     ["path", { d: "m12 5 7 7-7 7", key: "xquz4c" }]
   ]
 };
-xe.node;
-const ne = $(xe), me = {
+je.node;
+const de = N(je), be = {
   name: "check",
   size: 24,
   node: [["path", { d: "M20 6 9 17l-5-5", key: "1gmf2c" }]]
 };
-me.node;
-const ke = $(me), pe = {
+be.node;
+const we = N(be), ye = {
   name: "chevron-left",
   size: 24,
   node: [["path", { d: "m15 18-6-6 6-6", key: "1wnfg3" }]]
 };
-pe.node;
-const We = $(pe), ge = {
+ye.node;
+const Je = N(ye), ve = {
   name: "chevron-right",
   size: 24,
   node: [["path", { d: "m9 18 6-6-6-6", key: "mthhwq" }]]
 };
-ge.node;
-const Fe = $(ge), je = {
+ve.node;
+const Xe = N(ve), Ne = {
+  name: "file-text",
+  size: 24,
+  node: [
+    [
+      "path",
+      {
+        d: "M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z",
+        key: "1oefj6"
+      }
+    ],
+    ["path", { d: "M14 2v5a1 1 0 0 0 1 1h5", key: "wfsgrz" }],
+    ["path", { d: "M10 9H8", key: "b1mrlr" }],
+    ["path", { d: "M16 13H8", key: "t4e002" }],
+    ["path", { d: "M16 17H8", key: "z1uh3a" }]
+  ]
+};
+Ne.node;
+const Se = N(Ne), Ce = {
   name: "lock-keyhole",
   size: 24,
   node: [
@@ -226,8 +244,22 @@ const Fe = $(ge), je = {
     ["path", { d: "M7 10V7a5 5 0 0 1 10 0v3", key: "1pqi11" }]
   ]
 };
-je.node;
-const fe = $(je), be = {
+Ce.node;
+const Te = N(Ce), $e = {
+  name: "paperclip",
+  size: 24,
+  node: [
+    [
+      "path",
+      {
+        d: "m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551",
+        key: "1miecu"
+      }
+    ]
+  ]
+};
+$e.node;
+const Ze = N($e), ze = {
   name: "plus",
   size: 24,
   node: [
@@ -235,8 +267,8 @@ const fe = $(je), be = {
     ["path", { d: "M12 5v14", key: "s699le" }]
   ]
 };
-be.node;
-const Ee = $(be), we = {
+ze.node;
+const Qe = N(ze), He = {
   name: "triangle-exclamation-point",
   size: 24,
   node: [
@@ -252,67 +284,76 @@ const Ee = $(be), we = {
   ],
   aliases: ["alert-triangle", "triangle-alert"]
 };
-we.node;
-const Oe = $(we);
-function ye({ list: t }) {
+He.node;
+const et = N(He), Be = {
+  name: "x",
+  size: 24,
+  node: [
+    ["path", { d: "M18 6 6 18", key: "1bl5f8" }],
+    ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
+  ]
+};
+Be.node;
+const tt = N(Be);
+function De({ list: t }) {
   return t.pages > 1 && /* @__PURE__ */ e.jsxs("div", { className: "tickets:flex tickets:items-center tickets:justify-between tickets:gap-4 tickets:border-t tickets:border-border tickets:px-4 tickets:py-3 tickets:text-sm tickets:text-muted-foreground tickets:lg:px-6", children: [
-    /* @__PURE__ */ e.jsx("span", { children: n(":count in total", { count: t.total }) }),
+    /* @__PURE__ */ e.jsx("span", { children: i(":count in total", { count: t.total }) }),
     /* @__PURE__ */ e.jsxs("div", { className: "tickets:flex tickets:items-center tickets:gap-2", children: [
-      /* @__PURE__ */ e.jsx("span", { children: n("Page :page of :pages", { page: t.page, pages: t.pages }) }),
-      /* @__PURE__ */ e.jsx(re, { href: t.previous, label: n("Previous page"), children: /* @__PURE__ */ e.jsx(We, {}) }),
-      /* @__PURE__ */ e.jsx(re, { href: t.next, label: n("Next page"), children: /* @__PURE__ */ e.jsx(Fe, {}) })
+      /* @__PURE__ */ e.jsx("span", { children: i("Page :page of :pages", { page: t.page, pages: t.pages }) }),
+      /* @__PURE__ */ e.jsx(ue, { href: t.previous, label: i("Previous page"), children: /* @__PURE__ */ e.jsx(Je, {}) }),
+      /* @__PURE__ */ e.jsx(ue, { href: t.next, label: i("Next page"), children: /* @__PURE__ */ e.jsx(Xe, {}) })
     ] })
   ] });
 }
-function re({ href: t, label: s, children: r }) {
-  return t === null ? /* @__PURE__ */ e.jsx(i.Button, { variant: "outline", size: "icon", className: "tickets:size-8", disabled: !0, "aria-label": s, children: r }) : /* @__PURE__ */ e.jsx(i.Button, { variant: "outline", size: "icon", className: "tickets:size-8", asChild: !0, children: /* @__PURE__ */ e.jsx(g.Link, { href: t, "aria-label": s, children: r }) });
+function ue({ href: t, label: s, children: r }) {
+  return t === null ? /* @__PURE__ */ e.jsx(n.Button, { variant: "outline", size: "icon", className: "tickets:size-8", disabled: !0, "aria-label": s, children: r }) : /* @__PURE__ */ e.jsx(n.Button, { variant: "outline", size: "icon", className: "tickets:size-8", asChild: !0, children: /* @__PURE__ */ e.jsx(f.Link, { href: t, "aria-label": s, children: r }) });
 }
-const T = (t) => t.subject ?? n("Removed");
-function K({ state: t }) {
+const $ = (t) => t.subject ?? i("Removed");
+function J({ state: t }) {
   switch (t) {
     case "open":
-      return /* @__PURE__ */ e.jsx(i.Badge, { variant: "secondary", children: n("Waiting for us") });
+      return /* @__PURE__ */ e.jsx(n.Badge, { variant: "secondary", children: i("Waiting for us") });
     case "answered":
-      return /* @__PURE__ */ e.jsx(i.Badge, { variant: "success", children: n("Answered") });
+      return /* @__PURE__ */ e.jsx(n.Badge, { variant: "success", children: i("Answered") });
     case "closed":
-      return /* @__PURE__ */ e.jsx(i.Badge, { variant: "outline", children: n("Closed") });
+      return /* @__PURE__ */ e.jsx(n.Badge, { variant: "outline", children: i("Closed") });
   }
 }
-const J = () => document.documentElement.lang || void 0, A = (t) => new Date(t).toLocaleDateString(J(), { dateStyle: "medium" }), Me = (t) => new Date(t).toLocaleString(J(), { dateStyle: "medium", timeStyle: "short" }), Ve = [["day", 86400], ["hour", 3600], ["minute", 60]];
-function Q(t) {
-  const s = Math.max(60, (Date.now() - new Date(t).getTime()) / 1e3), [r, a] = Ve.find(([, o]) => s >= o) ?? ["minute", 60];
-  return new Intl.NumberFormat(J(), { style: "unit", unit: r, unitDisplay: "long" }).format(Math.floor(s / a));
+const se = () => document.documentElement.lang || void 0, A = (t) => new Date(t).toLocaleDateString(se(), { dateStyle: "medium" }), st = (t) => new Date(t).toLocaleString(se(), { dateStyle: "medium", timeStyle: "short" }), it = [["day", 86400], ["hour", 3600], ["minute", 60]];
+function ie(t) {
+  const s = Math.max(60, (Date.now() - new Date(t).getTime()) / 1e3), [r, a] = it.find(([, l]) => s >= l) ?? ["minute", 60];
+  return new Intl.NumberFormat(se(), { style: "unit", unit: r, unitDisplay: "long" }).format(Math.floor(s / a));
 }
-function Ue({ url: t, tickets: s }) {
-  return i.useBreadcrumbs([{ label: n("Help") }]), /* @__PURE__ */ e.jsxs("div", { className: "tickets:flex tickets:flex-col tickets:gap-6", children: [
-    /* @__PURE__ */ e.jsx(g.Head, { title: n("Help") }),
+function nt({ url: t, tickets: s }) {
+  return n.useBreadcrumbs([{ label: i("Help") }]), /* @__PURE__ */ e.jsxs("div", { className: "tickets:flex tickets:flex-col tickets:gap-6", children: [
+    /* @__PURE__ */ e.jsx(f.Head, { title: i("Help") }),
     /* @__PURE__ */ e.jsx(
-      i.PageHeader,
+      n.PageHeader,
       {
-        title: n("Help"),
-        description: n("Ask us anything. You read our answers here."),
-        primary: /* @__PURE__ */ e.jsx(i.Button, { asChild: !0, children: /* @__PURE__ */ e.jsxs(g.Link, { href: `${t}/new`, children: [
-          /* @__PURE__ */ e.jsx(Ee, { "aria-hidden": "true" }),
-          n("New ticket")
+        title: i("Help"),
+        description: i("Ask us anything. You read our answers here."),
+        primary: /* @__PURE__ */ e.jsx(n.Button, { asChild: !0, children: /* @__PURE__ */ e.jsxs(f.Link, { href: `${t}/new`, children: [
+          /* @__PURE__ */ e.jsx(Qe, { "aria-hidden": "true" }),
+          i("New ticket")
         ] }) })
       }
     ),
-    /* @__PURE__ */ e.jsxs(i.Card, { className: "tickets:gap-0 tickets:overflow-hidden tickets:py-0", children: [
-      /* @__PURE__ */ e.jsxs(i.Table, { children: [
-        /* @__PURE__ */ e.jsx(i.TableHeader, { className: "tickets:bg-muted/60 tickets:max-lg:hidden", children: /* @__PURE__ */ e.jsxs(i.TableRow, { children: [
-          /* @__PURE__ */ e.jsx(i.TableHead, { className: "tickets:w-24 tickets:pl-6", children: n("Number") }),
-          /* @__PURE__ */ e.jsx(i.TableHead, { children: n("Subject") }),
-          /* @__PURE__ */ e.jsx(i.TableHead, { children: n("State") }),
-          /* @__PURE__ */ e.jsx(i.TableHead, { className: "tickets:pr-6", children: n("Since") })
+    /* @__PURE__ */ e.jsxs(n.Card, { className: "tickets:gap-0 tickets:overflow-hidden tickets:py-0", children: [
+      /* @__PURE__ */ e.jsxs(n.Table, { children: [
+        /* @__PURE__ */ e.jsx(n.TableHeader, { className: "tickets:bg-muted/60 tickets:max-lg:hidden", children: /* @__PURE__ */ e.jsxs(n.TableRow, { children: [
+          /* @__PURE__ */ e.jsx(n.TableHead, { className: "tickets:w-24 tickets:pl-6", children: i("Number") }),
+          /* @__PURE__ */ e.jsx(n.TableHead, { children: i("Subject") }),
+          /* @__PURE__ */ e.jsx(n.TableHead, { children: i("State") }),
+          /* @__PURE__ */ e.jsx(n.TableHead, { className: "tickets:pr-6", children: i("Since") })
         ] }) }),
-        /* @__PURE__ */ e.jsxs(i.TableBody, { className: "tickets:max-lg:block", children: [
-          s.rows.map((r) => /* @__PURE__ */ e.jsxs(i.TableRow, { className: "tickets:relative tickets:max-lg:block tickets:max-lg:px-4 tickets:max-lg:py-3", children: [
-            /* @__PURE__ */ e.jsxs(i.TableCell, { className: "tickets:pl-6 tickets:tabular-nums tickets:text-muted-foreground tickets:max-lg:hidden", children: [
+        /* @__PURE__ */ e.jsxs(n.TableBody, { className: "tickets:max-lg:block", children: [
+          s.rows.map((r) => /* @__PURE__ */ e.jsxs(n.TableRow, { className: "tickets:relative tickets:max-lg:block tickets:max-lg:px-4 tickets:max-lg:py-3", children: [
+            /* @__PURE__ */ e.jsxs(n.TableCell, { className: "tickets:pl-6 tickets:tabular-nums tickets:text-muted-foreground tickets:max-lg:hidden", children: [
               "#",
               r.id
             ] }),
-            /* @__PURE__ */ e.jsxs(i.TableCell, { className: "tickets:whitespace-normal tickets:max-lg:block tickets:max-lg:p-0!", children: [
-              /* @__PURE__ */ e.jsx(g.Link, { href: `${t}/${r.id}`, className: "tickets:font-medium tickets:underline-offset-4 tickets:after:absolute tickets:after:inset-0 tickets:hover:underline tickets:[overflow-wrap:anywhere] tickets:max-lg:line-clamp-2", children: T(r) }),
+            /* @__PURE__ */ e.jsxs(n.TableCell, { className: "tickets:whitespace-normal tickets:max-lg:block tickets:max-lg:p-0!", children: [
+              /* @__PURE__ */ e.jsx(f.Link, { href: `${t}/${r.id}`, className: "tickets:font-medium tickets:underline-offset-4 tickets:after:absolute tickets:after:inset-0 tickets:hover:underline tickets:[overflow-wrap:anywhere] tickets:max-lg:line-clamp-2", children: $(r) }),
               /* @__PURE__ */ e.jsxs("div", { className: "tickets:mt-1.5 tickets:flex tickets:flex-wrap tickets:items-center tickets:justify-between tickets:gap-x-3 tickets:gap-y-1 tickets:text-[0.8125rem] tickets:text-muted-foreground tickets:lg:hidden", children: [
                 /* @__PURE__ */ e.jsxs("span", { children: [
                   "#",
@@ -320,181 +361,235 @@ function Ue({ url: t, tickets: s }) {
                   " · ",
                   A(r.turned)
                 ] }),
-                /* @__PURE__ */ e.jsx(K, { state: r.state })
+                /* @__PURE__ */ e.jsx(J, { state: r.state })
               ] })
             ] }),
-            /* @__PURE__ */ e.jsx(i.TableCell, { className: "tickets:max-lg:hidden", children: /* @__PURE__ */ e.jsx(K, { state: r.state }) }),
-            /* @__PURE__ */ e.jsx(i.TableCell, { className: "tickets:pr-6 tickets:max-lg:hidden", children: A(r.turned) })
+            /* @__PURE__ */ e.jsx(n.TableCell, { className: "tickets:max-lg:hidden", children: /* @__PURE__ */ e.jsx(J, { state: r.state }) }),
+            /* @__PURE__ */ e.jsx(n.TableCell, { className: "tickets:pr-6 tickets:max-lg:hidden", children: A(r.turned) })
           ] }, r.id)),
-          s.rows.length === 0 && /* @__PURE__ */ e.jsx(i.TableRow, { className: "tickets:max-lg:block", children: /* @__PURE__ */ e.jsx(i.TableCell, { colSpan: 4, className: "tickets:h-24 tickets:text-center tickets:whitespace-normal tickets:text-muted-foreground tickets:max-lg:block tickets:max-lg:h-auto tickets:max-lg:py-8", children: n("No tickets yet.") }) })
+          s.rows.length === 0 && /* @__PURE__ */ e.jsx(n.TableRow, { className: "tickets:max-lg:block", children: /* @__PURE__ */ e.jsx(n.TableCell, { colSpan: 4, className: "tickets:h-24 tickets:text-center tickets:whitespace-normal tickets:text-muted-foreground tickets:max-lg:block tickets:max-lg:h-auto tickets:max-lg:py-8", children: i("No tickets yet.") }) })
         ] })
       ] }),
-      /* @__PURE__ */ e.jsx(ye, { list: s })
+      /* @__PURE__ */ e.jsx(De, { list: s })
     ] })
   ] });
 }
-function S({ id: t, label: s, help: r, error: a, children: o }) {
+const Le = ["image/jpeg", "image/png", "image/webp", "application/pdf"], X = (t) => Math.max(0.1, Math.round(t / 102.4) / 10).toLocaleString(document.documentElement.lang || "en"), Z = (t, s, r) => t && s.length > 1 ? `${t.name}: ${r}` : r;
+function E(t, s) {
+  if (s === null || t.length === 0) return;
+  if (t.length > s.count) return i("Send :count files at most.", { count: s.count });
+  const r = t.find(({ type: l }) => l !== "" && !Le.includes(l));
+  if (r) return Z(r, t, i("Choose a JPG, PNG, WebP or PDF."));
+  const a = t.find(({ size: l }) => l / 1024 > s.kilobytes);
+  if (a) return Z(a, t, i("This file is too large. It can have :size MB at most.", { size: X(s.kilobytes) }));
+  if (s.total !== null && t.reduce((l, { size: m }) => l + m / 1024, 100) > s.total) return i("These files are too large together. Send them in more than one message.");
+}
+function ne({ form: t, limits: s }) {
+  const r = w.useRef(null), { files: a } = t.data;
+  if (s === null) return null;
+  const l = Object.entries(t.errors).filter(([d]) => d.startsWith("files")), m = E(a, s), o = (d) => {
+    t.clearErrors(), t.setData("files", d);
+  };
+  return /* @__PURE__ */ e.jsxs("div", { className: "tickets:grid tickets:min-w-0 tickets:gap-2", children: [
+    a.length > 0 && /* @__PURE__ */ e.jsx("ul", { className: "tickets:grid tickets:gap-2", children: a.map((d, k) => /* @__PURE__ */ e.jsxs("li", { className: "tickets:flex tickets:min-w-0 tickets:items-center tickets:gap-3 tickets:rounded-md tickets:border tickets:border-border tickets:p-2 tickets:text-sm", children: [
+      /* @__PURE__ */ e.jsx(at, { file: d }),
+      /* @__PURE__ */ e.jsx("span", { className: "tickets:min-w-0 tickets:flex-1 tickets:truncate", children: d.name }),
+      /* @__PURE__ */ e.jsx("span", { className: "tickets:shrink-0 tickets:text-muted-foreground", children: i(":size MB", { size: X(d.size / 1024) }) }),
+      /* @__PURE__ */ e.jsx(n.Button, { type: "button", variant: "ghost", size: "icon", className: "tickets:size-8 tickets:shrink-0", disabled: t.processing, "aria-label": i("Take out :name", { name: d.name }), onClick: () => o(a.filter((j, h) => h !== k)), children: /* @__PURE__ */ e.jsx(tt, { "aria-hidden": "true" }) })
+    ] }, `${d.name}-${d.lastModified}-${k}`)) }),
+    (m !== void 0 || l.length > 0) && /* @__PURE__ */ e.jsx("div", { role: "alert", className: "tickets:text-sm tickets:text-destructive tickets:[overflow-wrap:anywhere]", children: m ?? l.map(([d, k]) => /* @__PURE__ */ e.jsx("p", { children: Z(a[Number(d.split(".")[1])], a, k) }, d)) }),
+    /* @__PURE__ */ e.jsxs("div", { className: "tickets:flex tickets:flex-wrap tickets:items-center tickets:gap-x-3 tickets:gap-y-2 tickets:text-sm tickets:text-muted-foreground", children: [
+      /* @__PURE__ */ e.jsx("input", { ref: r, type: "file", multiple: !0, accept: Le.join(","), hidden: !0, onChange: ({ target: d }) => {
+        o([...a, ...d.files ?? []]), d.value = "";
+      } }),
+      /* @__PURE__ */ e.jsxs(n.Button, { type: "button", variant: "outline", size: "sm", disabled: t.processing || a.length >= s.count, "aria-describedby": "files-help", onClick: () => r.current?.click(), children: [
+        /* @__PURE__ */ e.jsx(Ze, { "aria-hidden": "true" }),
+        i("Attach files")
+      ] }),
+      /* @__PURE__ */ e.jsx("span", { id: "files-help", children: t.processing && a.length > 0 ? i("Sending: :percent%", { percent: Math.round(t.progress?.percentage ?? 0) }) : i("JPG, PNG, WebP or PDF, :size MB at most.", { size: X(s.kilobytes) }) })
+    ] })
+  ] });
+}
+function at({ file: t }) {
+  const [s, r] = w.useState(null);
+  return w.useEffect(() => {
+    const a = t.type.startsWith("image/") ? URL.createObjectURL(t) : null;
+    return r(a), () => {
+      a && URL.revokeObjectURL(a);
+    };
+  }, [t]), s ? /* @__PURE__ */ e.jsx("img", { src: s, alt: "", onError: () => r(null), className: "tickets:size-10 tickets:shrink-0 tickets:rounded-sm tickets:object-cover" }) : /* @__PURE__ */ e.jsx("span", { className: "tickets:grid tickets:size-10 tickets:shrink-0 tickets:place-items-center", children: /* @__PURE__ */ e.jsx(Se, { "aria-hidden": "true", className: "tickets:size-5 tickets:text-muted-foreground" }) });
+}
+function T({ id: t, label: s, help: r, error: a, children: l }) {
   return /* @__PURE__ */ e.jsxs("div", { className: "tickets:grid tickets:min-w-0 tickets:grid-cols-1 tickets:content-start tickets:gap-2", children: [
-    /* @__PURE__ */ e.jsx(i.Label, { htmlFor: t, children: s }),
-    o,
+    /* @__PURE__ */ e.jsx(n.Label, { htmlFor: t, children: s }),
+    l,
     r && /* @__PURE__ */ e.jsx("p", { className: "tickets:text-sm tickets:text-muted-foreground tickets:[overflow-wrap:anywhere]", children: r }),
     a && /* @__PURE__ */ e.jsx("p", { role: "alert", className: "tickets:text-sm tickets:text-destructive", children: a })
   ] });
 }
-function Y({ alert: t = !1, children: s }) {
+function M({ alert: t = !1, children: s }) {
   return /* @__PURE__ */ e.jsxs("div", { role: t ? "alert" : "status", className: "tickets:flex tickets:items-start tickets:gap-2 tickets:rounded-md tickets:bg-amber-500/10 tickets:p-3 tickets:text-sm tickets:text-amber-800 tickets:dark:text-amber-300", children: [
-    /* @__PURE__ */ e.jsx(Oe, { "aria-hidden": "true", className: "tickets:mt-0.5 tickets:size-4 tickets:shrink-0" }),
+    /* @__PURE__ */ e.jsx(et, { "aria-hidden": "true", className: "tickets:mt-0.5 tickets:size-4 tickets:shrink-0" }),
     /* @__PURE__ */ e.jsx("div", { children: s })
   ] });
 }
-function ee() {
-  return /* @__PURE__ */ e.jsx(Y, { children: n("You are using the panel as someone else, so you can only look.") });
+function ae() {
+  return /* @__PURE__ */ e.jsx(M, { children: i("You are using the panel as someone else, so you can only look.") });
 }
-const V = "account";
-function qe({ url: t, workspaces: s, categories: r, intro: a, limits: o, impersonating: x }) {
-  i.useBreadcrumbs([{ label: n("Help"), href: t }, { label: n("New ticket") }]);
-  const l = g.useForm({ workspace_id: s.length === 0 ? null : void 0, category: "", subject: "", body: "" }), k = l.data.workspace_id, j = s.find(({ id: d }) => String(d) === k), f = (d) => {
-    d.preventDefault(), l.post(t, { preserveScroll: "errors" });
+const q = "account";
+function rt({ url: t, workspaces: s, categories: r, intro: a, limits: l, impersonating: m }) {
+  n.useBreadcrumbs([{ label: i("Help"), href: t }, { label: i("New ticket") }]);
+  const o = f.useForm({ workspace_id: s.length === 0 ? null : void 0, category: "", subject: "", body: "", files: [] }), d = o.data.workspace_id, k = s.find(({ id: u }) => String(u) === d), j = (u) => {
+    u.preventDefault(), o.transform(({ workspace_id: c, ...x }) => c === void 0 ? x : { ...x, workspace_id: c }), o.post(t, { preserveScroll: "errors" });
   };
   return /* @__PURE__ */ e.jsxs("div", { className: "tickets:flex tickets:max-w-3xl tickets:flex-col tickets:gap-6", children: [
-    /* @__PURE__ */ e.jsx(g.Head, { title: n("New ticket") }),
-    /* @__PURE__ */ e.jsx(i.PageHeader, { title: n("New ticket") }),
-    x && /* @__PURE__ */ e.jsx(ee, {}),
+    /* @__PURE__ */ e.jsx(f.Head, { title: i("New ticket") }),
+    /* @__PURE__ */ e.jsx(n.PageHeader, { title: i("New ticket") }),
+    m && /* @__PURE__ */ e.jsx(ae, {}),
     a !== "" && /* @__PURE__ */ e.jsx("p", { className: "tickets:text-sm tickets:whitespace-pre-line tickets:text-muted-foreground tickets:[overflow-wrap:anywhere]", children: a }),
-    /* @__PURE__ */ e.jsx("form", { onSubmit: f, children: /* @__PURE__ */ e.jsxs(i.Card, { children: [
-      /* @__PURE__ */ e.jsxs(i.CardContent, { className: "tickets:grid tickets:gap-5", children: [
-        s.length > 0 && /* @__PURE__ */ e.jsx(S, { id: "workspace", label: n("What is it about?"), error: l.errors.workspace_id, help: u(), children: /* @__PURE__ */ e.jsxs(i.Select, { value: k === null ? V : k ?? "", onValueChange: (d) => l.setData("workspace_id", d === V ? null : d), children: [
-          /* @__PURE__ */ e.jsx(i.SelectTrigger, { id: "workspace", className: "tickets:w-full", "aria-invalid": l.errors.workspace_id !== void 0, children: /* @__PURE__ */ e.jsx(i.SelectValue, { placeholder: n("Choose…") }) }),
-          /* @__PURE__ */ e.jsxs(i.SelectContent, { children: [
-            s.map(({ id: d, name: c }) => /* @__PURE__ */ e.jsx(i.SelectItem, { value: String(d), children: c }, d)),
-            /* @__PURE__ */ e.jsx(i.SelectItem, { value: V, children: n("My account") })
+    /* @__PURE__ */ e.jsx("form", { onSubmit: j, children: /* @__PURE__ */ e.jsxs(n.Card, { children: [
+      /* @__PURE__ */ e.jsxs(n.CardContent, { className: "tickets:grid tickets:gap-5", children: [
+        s.length > 0 && /* @__PURE__ */ e.jsx(T, { id: "workspace", label: i("What is it about?"), error: o.errors.workspace_id, help: h(), children: /* @__PURE__ */ e.jsxs(n.Select, { value: d === null ? q : d ?? "", onValueChange: (u) => o.setData("workspace_id", u === q ? null : u), children: [
+          /* @__PURE__ */ e.jsx(n.SelectTrigger, { id: "workspace", className: "tickets:w-full", "aria-invalid": o.errors.workspace_id !== void 0, children: /* @__PURE__ */ e.jsx(n.SelectValue, { placeholder: i("Choose…") }) }),
+          /* @__PURE__ */ e.jsxs(n.SelectContent, { children: [
+            s.map(({ id: u, name: c }) => /* @__PURE__ */ e.jsx(n.SelectItem, { value: String(u), children: c }, u)),
+            /* @__PURE__ */ e.jsx(n.SelectItem, { value: q, children: i("My account") })
           ] })
         ] }) }),
-        r.length > 0 && /* @__PURE__ */ e.jsx(S, { id: "category", label: n("Category"), error: l.errors.category, children: /* @__PURE__ */ e.jsxs(i.Select, { value: l.data.category, onValueChange: (d) => l.setData("category", d), children: [
-          /* @__PURE__ */ e.jsx(i.SelectTrigger, { id: "category", className: "tickets:w-full", "aria-invalid": l.errors.category !== void 0, children: /* @__PURE__ */ e.jsx(i.SelectValue, { placeholder: n("Choose…") }) }),
-          /* @__PURE__ */ e.jsx(i.SelectContent, { children: r.map((d) => /* @__PURE__ */ e.jsx(i.SelectItem, { value: d, children: d }, d)) })
+        r.length > 0 && /* @__PURE__ */ e.jsx(T, { id: "category", label: i("Category"), error: o.errors.category, children: /* @__PURE__ */ e.jsxs(n.Select, { value: o.data.category, onValueChange: (u) => o.setData("category", u), children: [
+          /* @__PURE__ */ e.jsx(n.SelectTrigger, { id: "category", className: "tickets:w-full", "aria-invalid": o.errors.category !== void 0, children: /* @__PURE__ */ e.jsx(n.SelectValue, { placeholder: i("Choose…") }) }),
+          /* @__PURE__ */ e.jsx(n.SelectContent, { children: r.map((u) => /* @__PURE__ */ e.jsx(n.SelectItem, { value: u, children: u }, u)) })
         ] }) }),
-        /* @__PURE__ */ e.jsx(S, { id: "subject", label: n("Subject"), error: l.errors.subject, children: /* @__PURE__ */ e.jsx(i.Input, { id: "subject", required: !0, maxLength: o.subject, autoComplete: "off", value: l.data.subject, "aria-invalid": l.errors.subject !== void 0, onChange: (d) => l.setData("subject", d.target.value) }) }),
-        /* @__PURE__ */ e.jsx(S, { id: "body", label: n("Your message"), error: l.errors.body, help: n("Tell us what you did, and what you expected to happen."), children: /* @__PURE__ */ e.jsx(i.Textarea, { id: "body", required: !0, rows: 8, maxLength: o.body, value: l.data.body, "aria-invalid": l.errors.body !== void 0, onChange: (d) => l.setData("body", d.target.value) }) })
+        /* @__PURE__ */ e.jsx(T, { id: "subject", label: i("Subject"), error: o.errors.subject, children: /* @__PURE__ */ e.jsx(n.Input, { id: "subject", required: !0, maxLength: l.subject, autoComplete: "off", value: o.data.subject, "aria-invalid": o.errors.subject !== void 0, onChange: (u) => o.setData("subject", u.target.value) }) }),
+        /* @__PURE__ */ e.jsx(T, { id: "body", label: i("Your message"), error: o.errors.body, help: i("Tell us what you did, and what you expected to happen."), children: /* @__PURE__ */ e.jsx(n.Textarea, { id: "body", required: !0, rows: 8, maxLength: l.body, value: o.data.body, "aria-invalid": o.errors.body !== void 0, onChange: (u) => o.setData("body", u.target.value) }) }),
+        /* @__PURE__ */ e.jsx(ne, { form: o, limits: l.files })
       ] }),
-      /* @__PURE__ */ e.jsx(i.CardFooter, { children: /* @__PURE__ */ e.jsx(i.Button, { type: "submit", className: "tickets:max-sm:w-full", disabled: l.processing || x, children: n("Send ticket") }) })
+      /* @__PURE__ */ e.jsx(n.CardFooter, { children: /* @__PURE__ */ e.jsx(n.Button, { type: "submit", className: "tickets:max-sm:w-full", disabled: o.processing || m || E(o.data.files, l.files) !== void 0, children: i("Send ticket") }) })
     ] }) })
   ] });
-  function u() {
-    if (k !== void 0)
-      return j?.reader ? n(":name, the owner of :workspace, can read this too.", { name: j.reader, workspace: j.name }) : n("Nobody else in your workspaces can read this.");
+  function h() {
+    if (d !== void 0)
+      return k?.reader ? i(":name, the owner of :workspace, can read this too.", { name: k.reader, workspace: k.name }) : i("Nobody else in your workspaces can read this.");
   }
 }
-const Ke = { customer: "", staff: "tickets:bg-muted/60", note: "tickets:bg-amber-500/10" };
-function Ne({ messages: t, isNew: s = () => !1 }) {
-  return /* @__PURE__ */ e.jsx(i.Card, { className: "tickets:gap-0 tickets:overflow-hidden tickets:py-0", children: /* @__PURE__ */ e.jsx("ol", { className: "tickets:divide-y tickets:divide-border", children: t.map((r, a) => /* @__PURE__ */ e.jsxs("li", { className: `tickets:px-4 tickets:py-4 tickets:sm:px-6 ${Ke[r.side]}`, children: [
+const ct = { customer: "", staff: "tickets:bg-muted/60", note: "tickets:bg-amber-500/10" };
+function Pe({ messages: t, files: s, isNew: r = () => !1 }) {
+  return /* @__PURE__ */ e.jsx(n.Card, { className: "tickets:gap-0 tickets:overflow-hidden tickets:py-0", children: /* @__PURE__ */ e.jsx("ol", { className: "tickets:divide-y tickets:divide-border", children: t.map((a, l) => /* @__PURE__ */ e.jsxs("li", { className: `tickets:px-4 tickets:py-4 tickets:sm:px-6 ${ct[a.side]}`, children: [
     /* @__PURE__ */ e.jsxs("div", { className: "tickets:flex tickets:flex-wrap tickets:items-baseline tickets:justify-between tickets:gap-x-3 tickets:gap-y-1 tickets:text-sm", children: [
       /* @__PURE__ */ e.jsxs("span", { className: "tickets:flex tickets:min-w-0 tickets:flex-wrap tickets:items-center tickets:gap-x-2 tickets:gap-y-1", children: [
-        /* @__PURE__ */ e.jsx("span", { className: "tickets:font-medium tickets:[overflow-wrap:anywhere]", children: r.name }),
-        r.side === "note" && /* @__PURE__ */ e.jsxs(i.Badge, { variant: "warning", children: [
-          /* @__PURE__ */ e.jsx(fe, { "aria-hidden": "true" }),
-          n("Internal note")
+        /* @__PURE__ */ e.jsx("span", { className: "tickets:font-medium tickets:[overflow-wrap:anywhere]", children: a.name }),
+        a.side === "note" && /* @__PURE__ */ e.jsxs(n.Badge, { variant: "warning", children: [
+          /* @__PURE__ */ e.jsx(Te, { "aria-hidden": "true" }),
+          i("Internal note")
         ] }),
-        s(r) && /* @__PURE__ */ e.jsx(i.Badge, { children: n("New") })
+        r(a) && /* @__PURE__ */ e.jsx(n.Badge, { children: i("New") })
       ] }),
-      /* @__PURE__ */ e.jsx("time", { dateTime: r.at, className: "tickets:text-[0.8125rem] tickets:text-muted-foreground", children: Me(r.at) })
+      /* @__PURE__ */ e.jsx("time", { dateTime: a.at, className: "tickets:text-[0.8125rem] tickets:text-muted-foreground", children: st(a.at) })
     ] }),
-    r.body === null ? /* @__PURE__ */ e.jsx("p", { className: "tickets:mt-1.5 tickets:text-sm tickets:text-muted-foreground tickets:italic", children: n("Removed") }) : /* @__PURE__ */ e.jsx("p", { dir: "auto", className: "tickets:mt-1.5 tickets:text-sm tickets:leading-relaxed tickets:whitespace-pre-wrap tickets:[overflow-wrap:anywhere]", children: r.body })
-  ] }, r.id ?? a)) }) });
+    a.body === null ? /* @__PURE__ */ e.jsx("p", { className: "tickets:mt-1.5 tickets:text-sm tickets:text-muted-foreground tickets:italic", children: i("Removed") }) : /* @__PURE__ */ e.jsx("p", { dir: "auto", className: "tickets:mt-1.5 tickets:text-sm tickets:leading-relaxed tickets:whitespace-pre-wrap tickets:[overflow-wrap:anywhere]", children: a.body }),
+    a.files.length > 0 && /* @__PURE__ */ e.jsx("ul", { className: "tickets:mt-3 tickets:flex tickets:flex-wrap tickets:gap-2", children: a.files.map(({ id: m, kind: o }, d) => /* @__PURE__ */ e.jsx("li", { children: /* @__PURE__ */ e.jsx("a", { href: `${s}/${m}`, target: "_blank", rel: "noopener", className: "tickets:flex tickets:h-20 tickets:items-center tickets:gap-2 tickets:overflow-hidden tickets:rounded-md tickets:border tickets:border-border tickets:bg-card tickets:text-sm tickets:hover:border-foreground/40", children: o === "jpg" ? /* @__PURE__ */ e.jsx("img", { src: `${s}/${m}`, alt: i("Attachment :number", { number: d + 1 }), loading: "lazy", className: "tickets:h-full tickets:max-w-40 tickets:min-w-20 tickets:object-cover" }) : /* @__PURE__ */ e.jsxs("span", { className: "tickets:flex tickets:items-center tickets:gap-2 tickets:px-4", children: [
+      /* @__PURE__ */ e.jsx(Se, { "aria-hidden": "true", className: "tickets:size-5 tickets:shrink-0 tickets:text-muted-foreground" }),
+      i("Attachment :number", { number: d + 1 }),
+      " (PDF)"
+    ] }) }) }, m)) })
+  ] }, a.id ?? l)) }) });
 }
-function Ye({ url: t, ticket: s, messages: r, limits: a, impersonating: o }) {
-  i.useBreadcrumbs([{ label: n("Help"), href: t }, { label: `#${s.id}` }]);
-  const x = g.useForm({});
+function lt({ url: t, ticket: s, messages: r, limits: a, impersonating: l }) {
+  n.useBreadcrumbs([{ label: i("Help"), href: t }, { label: `#${s.id}` }]);
+  const m = f.useForm({});
   return /* @__PURE__ */ e.jsxs("div", { className: "tickets:flex tickets:max-w-3xl tickets:flex-col tickets:gap-6", children: [
-    /* @__PURE__ */ e.jsx(g.Head, { title: `#${s.id} ${T(s)}` }),
+    /* @__PURE__ */ e.jsx(f.Head, { title: `#${s.id} ${$(s)}` }),
     /* @__PURE__ */ e.jsx(
-      i.PageHeader,
+      n.PageHeader,
       {
-        title: /* @__PURE__ */ e.jsx("span", { className: "tickets:block tickets:whitespace-normal tickets:[overflow-wrap:anywhere]", children: T(s) }),
+        title: /* @__PURE__ */ e.jsx("span", { className: "tickets:block tickets:whitespace-normal tickets:[overflow-wrap:anywhere]", children: $(s) }),
         description: /* @__PURE__ */ e.jsxs("span", { className: "tickets:flex tickets:items-center tickets:gap-2", children: [
           "#",
           s.id,
           " ",
-          /* @__PURE__ */ e.jsx(K, { state: s.state })
+          /* @__PURE__ */ e.jsx(J, { state: s.state })
         ] }),
-        actions: s.state !== "closed" && /* @__PURE__ */ e.jsxs(i.Button, { variant: "outline", disabled: x.processing || o, onClick: () => x.post(`${t}/${s.id}/close`, { preserveScroll: !0 }), children: [
-          /* @__PURE__ */ e.jsx(ke, { "aria-hidden": "true" }),
-          n("Mark as done")
+        actions: s.state !== "closed" && /* @__PURE__ */ e.jsxs(n.Button, { variant: "outline", disabled: m.processing || l, onClick: () => m.post(`${t}/${s.id}/close`, { preserveScroll: !0 }), children: [
+          /* @__PURE__ */ e.jsx(we, { "aria-hidden": "true" }),
+          i("Mark as done")
         ] })
       }
     ),
-    o && /* @__PURE__ */ e.jsx(ee, {}),
-    /* @__PURE__ */ e.jsx(Ne, { messages: r }),
-    s.takesReplies ? /* @__PURE__ */ e.jsx(Ze, { url: `${t}/${s.id}/reply`, closed: s.state === "closed", most: a.body, disabled: o }) : /* @__PURE__ */ e.jsxs("div", { className: "tickets:flex tickets:flex-wrap tickets:items-center tickets:justify-between tickets:gap-3 tickets:text-sm tickets:text-muted-foreground", children: [
-      /* @__PURE__ */ e.jsx("p", { children: n("This ticket was closed a while ago. Do you still need help?") }),
-      /* @__PURE__ */ e.jsx(i.Button, { variant: "outline", asChild: !0, children: /* @__PURE__ */ e.jsx(g.Link, { href: `${t}/new`, children: n("Open a new ticket") }) })
+    l && /* @__PURE__ */ e.jsx(ae, {}),
+    /* @__PURE__ */ e.jsx(Pe, { messages: r, files: `${t}/${s.id}/files` }),
+    s.takesReplies ? /* @__PURE__ */ e.jsx(ot, { url: `${t}/${s.id}/reply`, closed: s.state === "closed", limits: a, disabled: l }) : /* @__PURE__ */ e.jsxs("div", { className: "tickets:flex tickets:flex-wrap tickets:items-center tickets:justify-between tickets:gap-3 tickets:text-sm tickets:text-muted-foreground", children: [
+      /* @__PURE__ */ e.jsx("p", { children: i("This ticket was closed a while ago. Do you still need help?") }),
+      /* @__PURE__ */ e.jsx(n.Button, { variant: "outline", asChild: !0, children: /* @__PURE__ */ e.jsx(f.Link, { href: `${t}/new`, children: i("Open a new ticket") }) })
     ] })
   ] });
 }
-function Ze({ url: t, closed: s, most: r, disabled: a }) {
-  const o = g.useForm({ body: "" }), x = (l) => {
-    l.preventDefault(), o.post(t, { preserveScroll: !0, onSuccess: () => o.reset() });
+function ot({ url: t, closed: s, limits: r, disabled: a }) {
+  const l = f.useForm({ body: "", files: [] }), m = (o) => {
+    o.preventDefault(), l.post(t, { preserveScroll: !0, onSuccess: () => l.reset() });
   };
-  return /* @__PURE__ */ e.jsx("form", { onSubmit: x, children: /* @__PURE__ */ e.jsxs(i.Card, { children: [
-    /* @__PURE__ */ e.jsx(i.CardContent, { children: /* @__PURE__ */ e.jsx(S, { id: "body", label: n("Your reply"), error: o.errors.body, help: s && n("This ticket is closed. Your reply opens it again."), children: /* @__PURE__ */ e.jsx(i.Textarea, { id: "body", required: !0, rows: 5, maxLength: r, value: o.data.body, "aria-invalid": o.errors.body !== void 0, onChange: (l) => o.setData("body", l.target.value) }) }) }),
-    /* @__PURE__ */ e.jsx(i.CardFooter, { children: /* @__PURE__ */ e.jsx(i.Button, { type: "submit", className: "tickets:max-sm:w-full", disabled: o.processing || a, children: n("Send reply") }) })
+  return /* @__PURE__ */ e.jsx("form", { onSubmit: m, children: /* @__PURE__ */ e.jsxs(n.Card, { children: [
+    /* @__PURE__ */ e.jsxs(n.CardContent, { className: "tickets:grid tickets:gap-5", children: [
+      /* @__PURE__ */ e.jsx(T, { id: "body", label: i("Your reply"), error: l.errors.body, help: s && i("This ticket is closed. Your reply opens it again."), children: /* @__PURE__ */ e.jsx(n.Textarea, { id: "body", required: !0, rows: 5, maxLength: r.body, value: l.data.body, "aria-invalid": l.errors.body !== void 0, onChange: (o) => l.setData("body", o.target.value) }) }),
+      /* @__PURE__ */ e.jsx(ne, { form: l, limits: r.files })
+    ] }),
+    /* @__PURE__ */ e.jsx(n.CardFooter, { children: /* @__PURE__ */ e.jsx(n.Button, { type: "submit", className: "tickets:max-sm:w-full", disabled: l.processing || a || E(l.data.files, r.files) !== void 0, children: i("Send reply") }) })
   ] }) });
 }
 function _(t, s) {
-  const r = new URLSearchParams(Object.entries(s).filter(([, a]) => a != null && a !== "").map(([a, o]) => [a, String(o)])).toString();
+  const r = new URLSearchParams(Object.entries(s).filter(([, a]) => a != null && a !== "").map(([a, l]) => [a, String(l)])).toString();
   return r === "" ? t : `${t}?${r}`;
 }
-const Z = (t) => t.workspace ?? n("Own account");
-function X({ state: t }) {
+const Q = (t) => t.workspace ?? i("Own account");
+function ee({ state: t }) {
   switch (t) {
     case "open":
-      return /* @__PURE__ */ e.jsx(i.Badge, { children: n("To answer") });
+      return /* @__PURE__ */ e.jsx(n.Badge, { children: i("To answer") });
     case "answered":
-      return /* @__PURE__ */ e.jsx(i.Badge, { variant: "secondary", children: n("Waiting for the customer") });
+      return /* @__PURE__ */ e.jsx(n.Badge, { variant: "secondary", children: i("Waiting for the customer") });
     case "closed":
-      return /* @__PURE__ */ e.jsx(i.Badge, { variant: "outline", children: n("Closed") });
+      return /* @__PURE__ */ e.jsx(n.Badge, { variant: "outline", children: i("Closed") });
   }
 }
-function ve({ of: t }) {
-  return t === 0 ? null : /* @__PURE__ */ e.jsx(i.Badge, { variant: t > 0 ? "destructive" : "outline", children: t > 0 ? n("High priority") : n("Low priority") });
+function _e({ of: t }) {
+  return t === 0 ? null : /* @__PURE__ */ e.jsx(n.Badge, { variant: t > 0 ? "destructive" : "outline", children: t > 0 ? i("High priority") : i("Low priority") });
 }
-const Xe = (t) => n("Waits for :time", { time: Q(t.turned) });
-function Ge({ url: t, query: s, tickets: r, waiting: a, categories: o }) {
-  i.useBreadcrumbs([{ label: n("Tickets") }]);
-  const { search: x, state: l, ...k } = s, j = (c) => {
-    const p = { ...s, ...c }, m = p.search === "" ? "open" : "all";
-    g.router.get(_(t, { ...p, state: p.state === m ? null : p.state }), {}, { preserveState: !0, replace: !0 });
-  }, f = "any", u = [
-    { label: n("State"), name: "state", all: null, options: [["open", n("To answer")], ["answered", n("Waiting for the customer")], ["closed", n("Closed")], ["all", n("All tickets")]] },
-    { label: n("Handled by"), name: "who", all: n("Any colleague"), options: [["me", n("My tickets")], ["nobody", n("Not taken yet")]] },
-    ...o.length > 0 || s.category ? [{ label: n("Category"), name: "category", all: n("All categories"), options: [.../* @__PURE__ */ new Set([...o, ...s.category ? [s.category] : []])].map((c) => [c, c]) }] : [],
-    { label: n("Priority"), name: "priority", all: n("Any priority"), options: [["1", n("High priority")], ["0", n("Normal priority")], ["-1", n("Low priority")]] }
-  ], d = x !== "" || Object.values(k).some((c) => c !== null);
+const dt = (t) => i("Waits for :time", { time: ie(t.turned) });
+function ut({ url: t, query: s, tickets: r, waiting: a, categories: l }) {
+  n.useBreadcrumbs([{ label: i("Tickets") }]);
+  const { search: m, state: o, ...d } = s, k = (c) => {
+    const x = { ...s, ...c }, g = x.search === "" ? "open" : "all";
+    f.router.get(_(t, { ...x, state: x.state === g ? null : x.state }), {}, { preserveState: !0, replace: !0 });
+  }, j = "any", h = [
+    { label: i("State"), name: "state", all: null, options: [["open", i("To answer")], ["answered", i("Waiting for the customer")], ["closed", i("Closed")], ["all", i("All tickets")]] },
+    { label: i("Handled by"), name: "who", all: i("Any colleague"), options: [["me", i("My tickets")], ["nobody", i("Not taken yet")]] },
+    ...l.length > 0 || s.category ? [{ label: i("Category"), name: "category", all: i("All categories"), options: [.../* @__PURE__ */ new Set([...l, ...s.category ? [s.category] : []])].map((c) => [c, c]) }] : [],
+    { label: i("Priority"), name: "priority", all: i("Any priority"), options: [["1", i("High priority")], ["0", i("Normal priority")], ["-1", i("Low priority")]] }
+  ], u = m !== "" || Object.values(d).some((c) => c !== null);
   return /* @__PURE__ */ e.jsxs("div", { className: "tickets:flex tickets:flex-col tickets:gap-6", children: [
-    /* @__PURE__ */ e.jsx(g.Head, { title: n("Tickets") }),
-    /* @__PURE__ */ e.jsx(i.PageHeader, { title: n("Tickets"), description: a.since === null ? n("Nobody waits for an answer.") : n("To answer: :count. The longest waits for :time.", { count: a.count, time: Q(a.since) }) }),
+    /* @__PURE__ */ e.jsx(f.Head, { title: i("Tickets") }),
+    /* @__PURE__ */ e.jsx(n.PageHeader, { title: i("Tickets"), description: a.since === null ? i("Nobody waits for an answer.") : i("To answer: :count. The longest waits for :time.", { count: a.count, time: ie(a.since) }) }),
     /* @__PURE__ */ e.jsxs("div", { className: "tickets:flex tickets:flex-wrap tickets:items-center tickets:gap-2 tickets:max-sm:grid tickets:max-sm:grid-cols-2", children: [
-      /* @__PURE__ */ e.jsx("div", { className: "tickets:max-sm:col-span-2 tickets:sm:w-72", children: /* @__PURE__ */ e.jsx(i.SearchInput, { value: x, onSearch: (c) => j({ search: c, state: c === "" ? "open" : "all" }), placeholder: n("Number, subject or customer…") }) }),
-      u.map(({ label: c, name: p, all: m, options: y }) => /* @__PURE__ */ e.jsxs(i.Select, { value: s[p] ?? f, onValueChange: (b) => j({ [p]: b === f ? null : b }), children: [
-        /* @__PURE__ */ e.jsx(i.SelectTrigger, { className: "tickets:min-w-0 tickets:max-sm:text-sm tickets:sm:w-auto", "aria-label": c, children: /* @__PURE__ */ e.jsx(i.SelectValue, {}) }),
-        /* @__PURE__ */ e.jsxs(i.SelectContent, { children: [
-          m !== null && /* @__PURE__ */ e.jsx(i.SelectItem, { value: f, children: m }),
-          y.map(([b, C]) => /* @__PURE__ */ e.jsx(i.SelectItem, { value: b, children: C }, b))
+      /* @__PURE__ */ e.jsx("div", { className: "tickets:max-sm:col-span-2 tickets:sm:w-72", children: /* @__PURE__ */ e.jsx(n.SearchInput, { value: m, onSearch: (c) => k({ search: c, state: c === "" ? "open" : "all" }), placeholder: i("Number, subject or customer…") }) }),
+      h.map(({ label: c, name: x, all: g, options: y }) => /* @__PURE__ */ e.jsxs(n.Select, { value: s[x] ?? j, onValueChange: (v) => k({ [x]: v === j ? null : v }), children: [
+        /* @__PURE__ */ e.jsx(n.SelectTrigger, { className: "tickets:min-w-0 tickets:max-sm:text-sm tickets:sm:w-auto", "aria-label": c, children: /* @__PURE__ */ e.jsx(n.SelectValue, {}) }),
+        /* @__PURE__ */ e.jsxs(n.SelectContent, { children: [
+          g !== null && /* @__PURE__ */ e.jsx(n.SelectItem, { value: j, children: g }),
+          y.map(([v, C]) => /* @__PURE__ */ e.jsx(n.SelectItem, { value: v, children: C }, v))
         ] })
-      ] }, p))
+      ] }, x))
     ] }),
-    /* @__PURE__ */ e.jsxs(i.Card, { className: "tickets:gap-0 tickets:overflow-hidden tickets:py-0", children: [
-      /* @__PURE__ */ e.jsxs(i.Table, { children: [
-        /* @__PURE__ */ e.jsx(i.TableHeader, { className: "tickets:bg-muted/60 tickets:max-lg:hidden", children: /* @__PURE__ */ e.jsxs(i.TableRow, { children: [
-          /* @__PURE__ */ e.jsx(i.TableHead, { className: "tickets:pl-6", children: n("Subject") }),
-          /* @__PURE__ */ e.jsx(i.TableHead, { children: n("Customer") }),
-          /* @__PURE__ */ e.jsx(i.TableHead, { children: n("Handled by") }),
-          /* @__PURE__ */ e.jsx(i.TableHead, { className: "tickets:pr-6", children: n(l === "open" ? "Waiting time" : "State") })
+    /* @__PURE__ */ e.jsxs(n.Card, { className: "tickets:gap-0 tickets:overflow-hidden tickets:py-0", children: [
+      /* @__PURE__ */ e.jsxs(n.Table, { children: [
+        /* @__PURE__ */ e.jsx(n.TableHeader, { className: "tickets:bg-muted/60 tickets:max-lg:hidden", children: /* @__PURE__ */ e.jsxs(n.TableRow, { children: [
+          /* @__PURE__ */ e.jsx(n.TableHead, { className: "tickets:pl-6", children: i("Subject") }),
+          /* @__PURE__ */ e.jsx(n.TableHead, { children: i("Customer") }),
+          /* @__PURE__ */ e.jsx(n.TableHead, { children: i("Handled by") }),
+          /* @__PURE__ */ e.jsx(n.TableHead, { className: "tickets:pr-6", children: i(o === "open" ? "Waiting time" : "State") })
         ] }) }),
-        /* @__PURE__ */ e.jsxs(i.TableBody, { className: "tickets:max-lg:block", children: [
-          r.rows.map((c) => /* @__PURE__ */ e.jsxs(i.TableRow, { className: "tickets:relative tickets:max-lg:block tickets:max-lg:px-4 tickets:max-lg:py-3", children: [
-            /* @__PURE__ */ e.jsxs(i.TableCell, { className: "tickets:pl-6 tickets:whitespace-normal tickets:max-lg:block tickets:max-lg:p-0!", children: [
-              /* @__PURE__ */ e.jsx(g.Link, { href: _(`${t}/${c.id}`, k), className: "tickets:line-clamp-2 tickets:font-medium tickets:underline-offset-4 tickets:after:absolute tickets:after:inset-0 tickets:hover:underline tickets:[overflow-wrap:anywhere]", children: T(c) }),
+        /* @__PURE__ */ e.jsxs(n.TableBody, { className: "tickets:max-lg:block", children: [
+          r.rows.map((c) => /* @__PURE__ */ e.jsxs(n.TableRow, { className: "tickets:relative tickets:max-lg:block tickets:max-lg:px-4 tickets:max-lg:py-3", children: [
+            /* @__PURE__ */ e.jsxs(n.TableCell, { className: "tickets:pl-6 tickets:whitespace-normal tickets:max-lg:block tickets:max-lg:p-0!", children: [
+              /* @__PURE__ */ e.jsx(f.Link, { href: _(`${t}/${c.id}`, d), className: "tickets:line-clamp-2 tickets:font-medium tickets:underline-offset-4 tickets:after:absolute tickets:after:inset-0 tickets:hover:underline tickets:[overflow-wrap:anywhere]", children: $(c) }),
               /* @__PURE__ */ e.jsxs("div", { className: "tickets:mt-1 tickets:flex tickets:flex-wrap tickets:items-center tickets:gap-x-2 tickets:gap-y-1 tickets:text-[0.8125rem] tickets:text-muted-foreground tickets:[overflow-wrap:anywhere]", children: [
                 /* @__PURE__ */ e.jsxs("span", { children: [
                   "#",
@@ -503,179 +598,183 @@ function Ge({ url: t, query: s, tickets: r, waiting: a, categories: o }) {
                     " · ",
                     c.customer,
                     " · ",
-                    Z(c)
+                    Q(c)
                   ] }),
                   c.category && ` · ${c.category}`
                 ] }),
-                /* @__PURE__ */ e.jsx(ve, { of: c.priority })
+                /* @__PURE__ */ e.jsx(_e, { of: c.priority })
               ] }),
               /* @__PURE__ */ e.jsxs("div", { className: "tickets:mt-1.5 tickets:flex tickets:flex-wrap tickets:items-center tickets:justify-between tickets:gap-x-3 tickets:gap-y-1 tickets:text-[0.8125rem] tickets:lg:hidden", children: [
-                /* @__PURE__ */ e.jsx(ae, { ticket: c, state: l }),
-                /* @__PURE__ */ e.jsx("span", { className: "tickets:text-muted-foreground", children: c.assignee ?? n("Not taken yet") })
+                /* @__PURE__ */ e.jsx(he, { ticket: c, state: o }),
+                /* @__PURE__ */ e.jsx("span", { className: "tickets:text-muted-foreground", children: c.assignee ?? i("Not taken yet") })
               ] })
             ] }),
-            /* @__PURE__ */ e.jsxs(i.TableCell, { className: "tickets:whitespace-normal tickets:max-lg:hidden tickets:[overflow-wrap:anywhere]", children: [
+            /* @__PURE__ */ e.jsxs(n.TableCell, { className: "tickets:whitespace-normal tickets:max-lg:hidden tickets:[overflow-wrap:anywhere]", children: [
               c.customer,
-              /* @__PURE__ */ e.jsx("div", { className: "tickets:text-[0.8125rem] tickets:text-muted-foreground", children: Z(c) })
+              /* @__PURE__ */ e.jsx("div", { className: "tickets:text-[0.8125rem] tickets:text-muted-foreground", children: Q(c) })
             ] }),
-            /* @__PURE__ */ e.jsx(i.TableCell, { className: "tickets:min-w-36 tickets:whitespace-normal tickets:max-lg:hidden", children: c.assignee ?? /* @__PURE__ */ e.jsx("span", { className: "tickets:text-muted-foreground", children: n("Not taken yet") }) }),
-            /* @__PURE__ */ e.jsx(i.TableCell, { className: "tickets:pr-6 tickets:max-lg:hidden", children: /* @__PURE__ */ e.jsx(ae, { ticket: c, state: l }) })
+            /* @__PURE__ */ e.jsx(n.TableCell, { className: "tickets:min-w-36 tickets:whitespace-normal tickets:max-lg:hidden", children: c.assignee ?? /* @__PURE__ */ e.jsx("span", { className: "tickets:text-muted-foreground", children: i("Not taken yet") }) }),
+            /* @__PURE__ */ e.jsx(n.TableCell, { className: "tickets:pr-6 tickets:max-lg:hidden", children: /* @__PURE__ */ e.jsx(he, { ticket: c, state: o }) })
           ] }, c.id)),
-          r.rows.length === 0 && /* @__PURE__ */ e.jsx(i.TableRow, { className: "tickets:max-lg:block", children: /* @__PURE__ */ e.jsx(i.TableCell, { colSpan: 4, className: "tickets:h-24 tickets:text-center tickets:whitespace-normal tickets:text-muted-foreground tickets:max-lg:block tickets:max-lg:h-auto tickets:max-lg:py-8", children: n(d ? "No ticket matches this." : l === "open" ? "Nobody waits for an answer." : "No tickets yet.") }) })
+          r.rows.length === 0 && /* @__PURE__ */ e.jsx(n.TableRow, { className: "tickets:max-lg:block", children: /* @__PURE__ */ e.jsx(n.TableCell, { colSpan: 4, className: "tickets:h-24 tickets:text-center tickets:whitespace-normal tickets:text-muted-foreground tickets:max-lg:block tickets:max-lg:h-auto tickets:max-lg:py-8", children: i(u ? "No ticket matches this." : o === "open" ? "Nobody waits for an answer." : "No tickets yet.") }) })
         ] })
       ] }),
-      /* @__PURE__ */ e.jsx(ye, { list: r })
+      /* @__PURE__ */ e.jsx(De, { list: r })
     ] })
   ] });
 }
-function ae({ ticket: t, state: s }) {
+function he({ ticket: t, state: s }) {
   return /* @__PURE__ */ e.jsxs("span", { className: "tickets:inline-flex tickets:flex-wrap tickets:items-center tickets:gap-2", children: [
-    s !== "open" && /* @__PURE__ */ e.jsx(X, { state: t.state }),
-    t.state === "open" ? /* @__PURE__ */ e.jsx("span", { className: "tickets:font-medium", children: Q(t.turned) }) : /* @__PURE__ */ e.jsx("span", { className: "tickets:text-muted-foreground", children: A(t.turned) })
+    s !== "open" && /* @__PURE__ */ e.jsx(ee, { state: t.state }),
+    t.state === "open" ? /* @__PURE__ */ e.jsx("span", { className: "tickets:font-medium", children: ie(t.turned) }) : /* @__PURE__ */ e.jsx("span", { className: "tickets:text-muted-foreground", children: A(t.turned) })
   ] });
 }
-const U = (t) => t.at(-1)?.id ?? 0;
-function Je(t) {
-  return /* @__PURE__ */ e.jsx(Qe, { ...t }, t.ticket.id);
+const K = (t) => t.at(-1)?.id ?? 0;
+function ht(t) {
+  return /* @__PURE__ */ e.jsx(mt, { ...t }, t.ticket.id);
 }
-function Qe({ url: t, filters: s, ticket: r, messages: a, customer: o, workspace: x, owner: l, plan: k, readers: j, others: f, next: u, colleagues: d, categories: c, limits: p, may: m, impersonating: y }) {
-  i.useBreadcrumbs([{ label: n("Tickets"), href: _(t, s) }, { label: `#${r.id}` }]);
-  const b = (h) => _(`${t}/${r.id}${h}`, s), [C, F] = N.useState(U(a)), [E, I] = N.useState(!1), P = E ? U(a) : C, [R, L] = N.useState(!1), w = g.useForm({ body: "" }), v = g.useForm({ note: "" }), z = g.useForm({}), te = { ...w.errors, ...z.errors }, D = !m.answer || y;
-  i.useUnsavedChanges(w.data.body.trim() !== "" || v.data.note.trim() !== "");
-  const se = (h) => I(h.seen !== void 0), O = (h) => {
-    F(U(h.props.messages)), I(!1);
-  }, ie = (h) => {
-    if (v.data.note.trim() !== "")
-      return L(!0);
-    z.clearErrors(), w.transform((H) => ({ ...H, seen: P, next: h })), w.post(b("/answer"), { preserveScroll: !h, onError: se, onSuccess: (H) => {
-      w.reset(), O(H);
+function mt({ url: t, filters: s, ticket: r, messages: a, customer: l, workspace: m, owner: o, plan: d, readers: k, others: j, next: h, colleagues: u, categories: c, limits: x, removed: g, may: y, impersonating: v }) {
+  n.useBreadcrumbs([{ label: i("Tickets"), href: _(t, s) }, { label: `#${r.id}` }]);
+  const C = (p) => _(`${t}/${r.id}${p}`, s), [B, O] = w.useState(K(a)), [V, R] = w.useState(!1), W = V ? K(a) : B, [I, D] = w.useState(!1), b = f.useForm({ body: "", files: [] }), S = f.useForm({ note: "" }), L = f.useForm({}), re = { ...b.errors, ...L.errors }, ce = E(b.data.files, x.files) !== void 0, P = !y.answer || v;
+  n.useUnsavedChanges(b.data.body.trim() !== "" || b.data.files.length > 0 || S.data.note.trim() !== "");
+  const le = (p) => R(p.seen !== void 0), U = (p) => {
+    O(K(p.props.messages)), R(!1);
+  }, oe = (p) => {
+    if (S.data.note.trim() !== "")
+      return D(!0);
+    L.clearErrors(), b.transform((z) => ({ ...z, seen: W, next: p })), b.post(C("/answer"), { preserveScroll: !p, onError: le, onSuccess: (z) => {
+      b.reset(), U(z);
     } });
-  }, Se = (h) => {
-    h.preventDefault(), v.post(b("/note"), {
+  }, Ae = (p) => {
+    p.preventDefault(), S.post(C("/note"), {
       preserveScroll: !0,
-      onSuccess: (H) => {
-        v.reset(), L(!1), H.props.messages.filter((Te) => Te.id > C).length === 1 && O(H);
+      onSuccess: (z) => {
+        S.reset(), D(!1), z.props.messages.filter((We) => We.id > B).length === 1 && U(z);
       }
     });
-  }, Ce = () => {
-    w.clearErrors(), z.transform(() => ({ seen: P })), z.post(b("/close"), { preserveScroll: !0, onError: se, onSuccess: O });
+  }, Re = () => {
+    b.clearErrors(), L.transform(() => ({ seen: W })), L.post(C("/close"), { preserveScroll: !0, onError: le, onSuccess: U });
   };
   return /* @__PURE__ */ e.jsxs("div", { className: "tickets:flex tickets:flex-col tickets:gap-6", children: [
-    /* @__PURE__ */ e.jsx(g.Head, { title: `#${r.id} ${T(r)}` }),
+    /* @__PURE__ */ e.jsx(f.Head, { title: `#${r.id} ${$(r)}` }),
     /* @__PURE__ */ e.jsx(
-      i.PageHeader,
+      n.PageHeader,
       {
-        title: /* @__PURE__ */ e.jsx("span", { className: "tickets:block tickets:whitespace-normal tickets:[overflow-wrap:anywhere]", children: T(r) }),
+        title: /* @__PURE__ */ e.jsx("span", { className: "tickets:block tickets:whitespace-normal tickets:[overflow-wrap:anywhere]", children: $(r) }),
         description: /* @__PURE__ */ e.jsxs("span", { className: "tickets:flex tickets:flex-wrap tickets:items-center tickets:gap-2", children: [
           "#",
           r.id,
           " ",
-          /* @__PURE__ */ e.jsx(X, { state: r.state }),
-          /* @__PURE__ */ e.jsx(ve, { of: r.priority }),
-          r.state === "open" && Xe(r)
+          /* @__PURE__ */ e.jsx(ee, { state: r.state }),
+          /* @__PURE__ */ e.jsx(_e, { of: r.priority }),
+          r.state === "open" && dt(r)
         ] }),
         actions: /* @__PURE__ */ e.jsxs(e.Fragment, { children: [
-          m.answer && r.state !== "closed" && /* @__PURE__ */ e.jsxs(i.Button, { variant: "outline", disabled: z.processing || D, onClick: Ce, children: [
-            /* @__PURE__ */ e.jsx(ke, { "aria-hidden": "true" }),
-            n("Mark as done")
+          y.answer && r.state !== "closed" && /* @__PURE__ */ e.jsxs(n.Button, { variant: "outline", disabled: L.processing || P, onClick: Re, children: [
+            /* @__PURE__ */ e.jsx(we, { "aria-hidden": "true" }),
+            i("Mark as done")
           ] }),
-          u !== null && /* @__PURE__ */ e.jsx(i.Button, { variant: "outline", asChild: !0, children: /* @__PURE__ */ e.jsxs(g.Link, { href: _(`${t}/${u}`, s), children: [
-            n("Next ticket"),
-            /* @__PURE__ */ e.jsx(ne, { "aria-hidden": "true" })
+          h !== null && /* @__PURE__ */ e.jsx(n.Button, { variant: "outline", asChild: !0, children: /* @__PURE__ */ e.jsxs(f.Link, { href: _(`${t}/${h}`, s), children: [
+            i("Next ticket"),
+            /* @__PURE__ */ e.jsx(de, { "aria-hidden": "true" })
           ] }) })
         ] })
       }
     ),
-    y && /* @__PURE__ */ e.jsx(ee, {}),
+    v && /* @__PURE__ */ e.jsx(ae, {}),
     /* @__PURE__ */ e.jsxs("div", { className: "tickets:grid tickets:grid-cols-1 tickets:items-start tickets:gap-6 tickets:xl:grid-cols-[minmax(0,1fr)_20rem]", children: [
       /* @__PURE__ */ e.jsxs("div", { className: "tickets:flex tickets:min-w-0 tickets:flex-col tickets:gap-6", children: [
-        /* @__PURE__ */ e.jsx(Ne, { messages: a, isNew: ({ id: h = 0 }) => h > C }),
-        te.seen && /* @__PURE__ */ e.jsx(Y, { alert: !0, children: te.seen }),
-        j.length === 0 && /* @__PURE__ */ e.jsx(Y, { children: n("Nobody of the customer's side can read this ticket any more, so it can't be answered.") }),
-        m.answer && j.length > 0 && /* @__PURE__ */ e.jsx("form", { onSubmit: (h) => {
-          h.preventDefault(), ie(u !== null);
-        }, children: /* @__PURE__ */ e.jsxs(i.Card, { children: [
-          /* @__PURE__ */ e.jsx(i.CardContent, { children: /* @__PURE__ */ e.jsx(S, { id: "body", label: n("Answer to the customer"), error: w.errors.body, help: n("Read by: :names", { names: j.join(", ") }), children: /* @__PURE__ */ e.jsx(i.Textarea, { id: "body", required: !0, rows: 6, maxLength: p.body, value: w.data.body, "aria-invalid": w.errors.body !== void 0, onChange: (h) => w.setData("body", h.target.value) }) }) }),
-          /* @__PURE__ */ e.jsxs(i.CardFooter, { className: "tickets:flex-wrap tickets:gap-2", children: [
-            u !== null && /* @__PURE__ */ e.jsxs(i.Button, { type: "submit", className: "tickets:max-sm:w-full", disabled: w.processing || D, children: [
-              n("Send, then the next one"),
-              /* @__PURE__ */ e.jsx(ne, { "aria-hidden": "true" })
+        /* @__PURE__ */ e.jsx(Pe, { messages: a, files: `${t}/${r.id}/files`, isNew: ({ id: p = 0 }) => p > B }),
+        re.seen && /* @__PURE__ */ e.jsx(M, { alert: !0, children: re.seen }),
+        g && /* @__PURE__ */ e.jsx(M, { children: i("What was in this ticket is removed, so nothing can be added.") }),
+        !g && k.length === 0 && /* @__PURE__ */ e.jsx(M, { children: i("Nobody of the customer's side can read this ticket any more, so it can't be answered.") }),
+        y.answer && !g && k.length > 0 && /* @__PURE__ */ e.jsx("form", { onSubmit: (p) => {
+          p.preventDefault(), oe(h !== null);
+        }, children: /* @__PURE__ */ e.jsxs(n.Card, { children: [
+          /* @__PURE__ */ e.jsxs(n.CardContent, { className: "tickets:grid tickets:gap-5", children: [
+            /* @__PURE__ */ e.jsx(T, { id: "body", label: i("Answer to the customer"), error: b.errors.body, help: i("Read by: :names", { names: k.join(", ") }), children: /* @__PURE__ */ e.jsx(n.Textarea, { id: "body", required: !0, rows: 6, maxLength: x.body, value: b.data.body, "aria-invalid": b.errors.body !== void 0, onChange: (p) => b.setData("body", p.target.value) }) }),
+            /* @__PURE__ */ e.jsx(ne, { form: b, limits: x.files })
+          ] }),
+          /* @__PURE__ */ e.jsxs(n.CardFooter, { className: "tickets:flex-wrap tickets:gap-2", children: [
+            h !== null && /* @__PURE__ */ e.jsxs(n.Button, { type: "submit", className: "tickets:max-sm:w-full", disabled: b.processing || P || ce, children: [
+              i("Send, then the next one"),
+              /* @__PURE__ */ e.jsx(de, { "aria-hidden": "true" })
             ] }),
-            /* @__PURE__ */ e.jsx(i.Button, { type: u === null ? "submit" : "button", variant: u === null ? "default" : "outline", className: "tickets:max-sm:w-full", disabled: w.processing || D || u !== null && w.data.body.trim() === "", onClick: u === null ? void 0 : () => ie(!1), children: n("Send answer") })
+            /* @__PURE__ */ e.jsx(n.Button, { type: h === null ? "submit" : "button", variant: h === null ? "default" : "outline", className: "tickets:max-sm:w-full", disabled: b.processing || P || ce || h !== null && b.data.body.trim() === "", onClick: h === null ? void 0 : () => oe(!1), children: i("Send answer") })
           ] })
         ] }) }),
-        m.answer && /* @__PURE__ */ e.jsx("form", { onSubmit: Se, children: /* @__PURE__ */ e.jsxs(i.Card, { className: "tickets:border-amber-500/40 tickets:bg-amber-500/10", children: [
-          /* @__PURE__ */ e.jsx(i.CardContent, { children: /* @__PURE__ */ e.jsx(S, { id: "note", label: /* @__PURE__ */ e.jsxs(e.Fragment, { children: [
-            /* @__PURE__ */ e.jsx(fe, { "aria-hidden": "true", className: "tickets:size-3.5" }),
-            n("Internal note")
-          ] }), error: v.errors.note ?? (R ? n("This note isn't saved yet. Save or empty it, and then send your answer.") : void 0), help: n("Only for your colleagues. Customers never see it."), children: /* @__PURE__ */ e.jsx(i.Textarea, { id: "note", required: !0, rows: 2, maxLength: p.body, className: "tickets:bg-card", value: v.data.note, "aria-invalid": v.errors.note !== void 0 || R, onChange: (h) => {
-            v.setData("note", h.target.value), L(!1);
+        y.answer && !g && /* @__PURE__ */ e.jsx("form", { onSubmit: Ae, children: /* @__PURE__ */ e.jsxs(n.Card, { className: "tickets:border-amber-500/40 tickets:bg-amber-500/10", children: [
+          /* @__PURE__ */ e.jsx(n.CardContent, { children: /* @__PURE__ */ e.jsx(T, { id: "note", label: /* @__PURE__ */ e.jsxs(e.Fragment, { children: [
+            /* @__PURE__ */ e.jsx(Te, { "aria-hidden": "true", className: "tickets:size-3.5" }),
+            i("Internal note")
+          ] }), error: S.errors.note ?? (I ? i("This note isn't saved yet. Save or empty it, and then send your answer.") : void 0), help: i("Only for your colleagues. Customers never see it."), children: /* @__PURE__ */ e.jsx(n.Textarea, { id: "note", required: !0, rows: 2, maxLength: x.body, className: "tickets:bg-card", value: S.data.note, "aria-invalid": S.errors.note !== void 0 || I, onChange: (p) => {
+            S.setData("note", p.target.value), D(!1);
           } }) }) }),
-          /* @__PURE__ */ e.jsx(i.CardFooter, { children: /* @__PURE__ */ e.jsx(i.Button, { type: "submit", variant: "outline", className: "tickets:max-sm:w-full", disabled: v.processing || D, children: n("Save note") }) })
+          /* @__PURE__ */ e.jsx(n.CardFooter, { children: /* @__PURE__ */ e.jsx(n.Button, { type: "submit", variant: "outline", className: "tickets:max-sm:w-full", disabled: S.processing || P, children: i("Save note") }) })
         ] }) })
       ] }),
       /* @__PURE__ */ e.jsxs("div", { className: "tickets:grid tickets:min-w-0 tickets:grid-cols-1 tickets:items-start tickets:gap-6 tickets:md:grid-cols-2 tickets:xl:grid-cols-1", children: [
-        /* @__PURE__ */ e.jsx(et, { ticket: r, colleagues: d, categories: c, disabled: D, url: b("") }),
-        /* @__PURE__ */ e.jsxs(i.Card, { children: [
-          /* @__PURE__ */ e.jsx(i.CardHeader, { children: /* @__PURE__ */ e.jsx(i.CardTitle, { children: n("Customer") }) }),
-          /* @__PURE__ */ e.jsx(i.CardContent, { children: /* @__PURE__ */ e.jsxs("dl", { className: "tickets:grid tickets:gap-4 tickets:text-sm tickets:[overflow-wrap:anywhere]", children: [
-            /* @__PURE__ */ e.jsxs(W, { label: n("Opened by"), children: [
-              o === null ? r.customer : /* @__PURE__ */ e.jsx(ce, { ...o }),
-              o?.since && /* @__PURE__ */ e.jsx("div", { className: "tickets:text-muted-foreground", children: n("Account since :day", { day: A(o.since) }) })
+        /* @__PURE__ */ e.jsx(xt, { ticket: r, colleagues: u, categories: c, disabled: P, url: C("") }),
+        /* @__PURE__ */ e.jsxs(n.Card, { children: [
+          /* @__PURE__ */ e.jsx(n.CardHeader, { children: /* @__PURE__ */ e.jsx(n.CardTitle, { children: i("Customer") }) }),
+          /* @__PURE__ */ e.jsx(n.CardContent, { children: /* @__PURE__ */ e.jsxs("dl", { className: "tickets:grid tickets:gap-4 tickets:text-sm tickets:[overflow-wrap:anywhere]", children: [
+            /* @__PURE__ */ e.jsxs(F, { label: i("Opened by"), children: [
+              l === null ? r.customer : /* @__PURE__ */ e.jsx(me, { ...l }),
+              l?.since && /* @__PURE__ */ e.jsx("div", { className: "tickets:text-muted-foreground", children: i("Account since :day", { day: A(l.since) }) })
             ] }),
-            /* @__PURE__ */ e.jsx(W, { label: n("Is about"), children: x?.url ? /* @__PURE__ */ e.jsx(G, { href: x.url, children: x.name }) : Z(r) }),
-            l !== null && /* @__PURE__ */ e.jsx(W, { label: n("Owner"), children: /* @__PURE__ */ e.jsx(ce, { ...l }) }),
-            /* @__PURE__ */ e.jsx(W, { label: n("Plan"), children: k ?? n("No plan") })
+            /* @__PURE__ */ e.jsx(F, { label: i("Is about"), children: m?.url ? /* @__PURE__ */ e.jsx(te, { href: m.url, children: m.name }) : Q(r) }),
+            o !== null && /* @__PURE__ */ e.jsx(F, { label: i("Owner"), children: /* @__PURE__ */ e.jsx(me, { ...o }) }),
+            /* @__PURE__ */ e.jsx(F, { label: i("Plan"), children: d ?? i("No plan") })
           ] }) })
         ] }),
-        f.length > 0 && /* @__PURE__ */ e.jsxs(i.Card, { children: [
-          /* @__PURE__ */ e.jsx(i.CardHeader, { children: /* @__PURE__ */ e.jsx(i.CardTitle, { children: n("Other tickets") }) }),
-          /* @__PURE__ */ e.jsx(i.CardContent, { children: /* @__PURE__ */ e.jsx("ul", { className: "tickets:grid tickets:gap-4 tickets:text-sm", children: f.map((h) => /* @__PURE__ */ e.jsxs("li", { className: "tickets:grid tickets:justify-items-start tickets:gap-1 tickets:[overflow-wrap:anywhere]", children: [
-            /* @__PURE__ */ e.jsx(G, { href: `${t}/${h.id}`, children: T(h) }),
+        j.length > 0 && /* @__PURE__ */ e.jsxs(n.Card, { children: [
+          /* @__PURE__ */ e.jsx(n.CardHeader, { children: /* @__PURE__ */ e.jsx(n.CardTitle, { children: i("Other tickets") }) }),
+          /* @__PURE__ */ e.jsx(n.CardContent, { children: /* @__PURE__ */ e.jsx("ul", { className: "tickets:grid tickets:gap-4 tickets:text-sm", children: j.map((p) => /* @__PURE__ */ e.jsxs("li", { className: "tickets:grid tickets:justify-items-start tickets:gap-1 tickets:[overflow-wrap:anywhere]", children: [
+            /* @__PURE__ */ e.jsx(te, { href: `${t}/${p.id}`, children: $(p) }),
             /* @__PURE__ */ e.jsxs("span", { className: "tickets:flex tickets:flex-wrap tickets:items-center tickets:gap-2 tickets:text-[0.8125rem] tickets:text-muted-foreground", children: [
-              /* @__PURE__ */ e.jsx(X, { state: h.state }),
-              A(h.turned)
+              /* @__PURE__ */ e.jsx(ee, { state: p.state }),
+              A(p.turned)
             ] })
-          ] }, h.id)) }) })
+          ] }, p.id)) }) })
         ] })
       ] })
     ] })
   ] });
 }
-function et({ url: t, ticket: s, colleagues: r, categories: a, disabled: o }) {
-  const [x, l] = N.useState(!1), k = "none", j = (u, d) => g.router.patch(t, { [u]: d }, { preserveScroll: !0, preserveState: !0, onStart: () => l(!0), onFinish: () => l(!1) }), f = [
-    { id: "assignee_id", label: n("Handled by"), value: s.assigneeId?.toString() ?? k, options: [[k, n("Not taken yet")], ...[...r].sort((u, d) => Number(d.you) - Number(u.you)).map(({ id: u, name: d, you: c }) => [u.toString(), c ? `${d} (${n("you")})` : d])] },
-    { id: "priority", label: n("Priority"), value: s.priority.toString(), options: [["1", n("High priority")], ["0", n("Normal priority")], ["-1", n("Low priority")]] },
-    ...a.length > 0 ? [{ id: "category", label: n("Category"), value: s.category ?? k, options: [[k, n("Without a category")], ...a.map((u) => [u, u])] }] : []
+function xt({ url: t, ticket: s, colleagues: r, categories: a, disabled: l }) {
+  const [m, o] = w.useState(!1), d = "none", k = (h, u) => f.router.patch(t, { [h]: u }, { preserveScroll: !0, preserveState: !0, onStart: () => o(!0), onFinish: () => o(!1) }), j = [
+    { id: "assignee_id", label: i("Handled by"), value: s.assigneeId?.toString() ?? d, options: [[d, i("Not taken yet")], ...[...r].sort((h, u) => Number(u.you) - Number(h.you)).map(({ id: h, name: u, you: c }) => [h.toString(), c ? `${u} (${i("you")})` : u])] },
+    { id: "priority", label: i("Priority"), value: s.priority.toString(), options: [["1", i("High priority")], ["0", i("Normal priority")], ["-1", i("Low priority")]] },
+    ...a.length > 0 ? [{ id: "category", label: i("Category"), value: s.category ?? d, options: [[d, i("Without a category")], ...a.map((h) => [h, h])] }] : []
   ];
-  return /* @__PURE__ */ e.jsx(i.Card, { children: /* @__PURE__ */ e.jsx(i.CardContent, { className: "tickets:grid tickets:gap-5", children: f.map(({ id: u, label: d, value: c, options: p }) => /* @__PURE__ */ e.jsx(S, { id: u, label: d, children: /* @__PURE__ */ e.jsxs(i.Select, { value: c, disabled: o || x, onValueChange: (m) => j(u, m === k ? null : m), children: [
-    /* @__PURE__ */ e.jsx(i.SelectTrigger, { id: u, className: "tickets:w-full", children: /* @__PURE__ */ e.jsx(i.SelectValue, {}) }),
-    /* @__PURE__ */ e.jsx(i.SelectContent, { children: p.map(([m, y]) => /* @__PURE__ */ e.jsx(i.SelectItem, { value: m, children: y }, m)) })
-  ] }) }, u)) }) });
+  return /* @__PURE__ */ e.jsx(n.Card, { children: /* @__PURE__ */ e.jsx(n.CardContent, { className: "tickets:grid tickets:gap-5", children: j.map(({ id: h, label: u, value: c, options: x }) => /* @__PURE__ */ e.jsx(T, { id: h, label: u, children: /* @__PURE__ */ e.jsxs(n.Select, { value: c, disabled: l || m, onValueChange: (g) => k(h, g === d ? null : g), children: [
+    /* @__PURE__ */ e.jsx(n.SelectTrigger, { id: h, className: "tickets:w-full", children: /* @__PURE__ */ e.jsx(n.SelectValue, {}) }),
+    /* @__PURE__ */ e.jsx(n.SelectContent, { children: x.map(([g, y]) => /* @__PURE__ */ e.jsx(n.SelectItem, { value: g, children: y }, g)) })
+  ] }) }, h)) }) });
 }
-function W({ label: t, children: s }) {
+function F({ label: t, children: s }) {
   return /* @__PURE__ */ e.jsxs("div", { className: "tickets:min-w-0", children: [
     /* @__PURE__ */ e.jsx("dt", { className: "tickets:text-muted-foreground", children: t }),
     /* @__PURE__ */ e.jsx("dd", { className: "tickets:mt-0.5", children: s })
   ] });
 }
-function ce({ name: t, email: s, url: r }) {
+function me({ name: t, email: s, url: r }) {
   return /* @__PURE__ */ e.jsxs(e.Fragment, { children: [
-    r ? /* @__PURE__ */ e.jsx(G, { href: r, children: t }) : /* @__PURE__ */ e.jsx("span", { className: "tickets:font-medium", children: t }),
+    r ? /* @__PURE__ */ e.jsx(te, { href: r, children: t }) : /* @__PURE__ */ e.jsx("span", { className: "tickets:font-medium", children: t }),
     /* @__PURE__ */ e.jsx("div", { className: "tickets:text-muted-foreground", children: s })
   ] });
 }
-function G({ href: t, children: s }) {
-  return /* @__PURE__ */ e.jsx(g.Link, { href: t, className: "tickets:font-medium tickets:underline-offset-4 tickets:hover:underline", children: s });
+function te({ href: t, children: s }) {
+  return /* @__PURE__ */ e.jsx(f.Link, { href: t, className: "tickets:font-medium tickets:underline-offset-4 tickets:hover:underline", children: s });
 }
-$e({
+Ie({
   pages: {
     // Customers
-    "Tickets/Help/Index": Ue,
-    "Tickets/Help/New": qe,
-    "Tickets/Help/Show": Ye,
+    "Tickets/Help/Index": nt,
+    "Tickets/Help/New": rt,
+    "Tickets/Help/Show": lt,
     // Staff
-    "Tickets/Staff/Index": Ge,
-    "Tickets/Staff/Show": Je
+    "Tickets/Staff/Index": ut,
+    "Tickets/Staff/Show": ht
   }
 });

@@ -46,9 +46,10 @@ final class TicketsStaffPlugin extends BasePlugin
 
     private static function routes(): void
     {
-        Route::controller(StaffTicketsController::class)->prefix('tickets')->name('tickets.')->middleware([EnsureOn::class, 'can:'.StaffPermission::View->value])->where(['ticket' => '[0-9]{1,18}'])->group(function (): void {
+        Route::controller(StaffTicketsController::class)->prefix('tickets')->name('tickets.')->middleware([EnsureOn::class, 'can:'.StaffPermission::View->value])->where(['ticket' => '[0-9]{1,18}', 'file' => '[0-9]{1,18}'])->group(function (): void {
             Route::get('/', 'index')->name('index');
             Route::get('{ticket}', 'show')->name('show');
+            Route::get('{ticket}/files/{file}', 'file')->name('file');
             Route::middleware(['can:'.StaffPermission::Answer->value, RefuseImpersonation::class])->group(function (): void {
                 Route::post('{ticket}/answer', 'answer')->name('answer');
                 Route::post('{ticket}/note', 'note')->name('note');

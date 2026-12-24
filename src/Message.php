@@ -6,6 +6,7 @@ namespace Sunrice\Tickets;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * It is never edited. Its text can only be removed.
@@ -28,5 +29,11 @@ final class Message extends Model
     protected function casts(): array
     {
         return ['ticket_id' => 'integer', 'author_id' => 'integer', 'kind' => Kind::class, 'created_at' => 'immutable_datetime'];
+    }
+
+    /** @return HasMany<Attachment, $this> */
+    public function files(): HasMany
+    {
+        return $this->hasMany(Attachment::class)->orderBy('id');
     }
 }

@@ -45,6 +45,7 @@ return new class extends Migration
             $table->timestamp('created_at')->nullable();
 
             $table->index(['ticket_id', 'id']);
+            $table->index(['author_id', 'kind']); // To remove what somebody wrote.
         });
 
         Schema::create('support_files', function (Blueprint $table) {

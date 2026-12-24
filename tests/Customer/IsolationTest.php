@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use PHPUnit\Framework\AssertionFailedError;
 use Sunrice\Saas\Workspaces\Workspace;
+use Sunrice\Tickets\Attachment;
 use Sunrice\Tickets\CustomerTickets;
 use Sunrice\Tickets\Message;
 use Sunrice\Tickets\Tests\Customer\Walk;
@@ -103,6 +104,29 @@ it('notices when something of staff gets out', function (Closure $fault, string 
             return $ticket->messages()->orderBy('id')->get();
         }
     }), 'as', 'shows it'],
+    'a file by its number alone' => [fn () => app()->instance(CustomerTickets::class, new class extends CustomerTickets
+    {
+        public function file(Ticket $ticket, int $file): Attachment
+        {
+            return Attachment::query()->find($file) ?? abort(404);
+        }
+    }), 'as', 'is answered differently'],
+    'a file with a note' => [fn () => app()->instance(CustomerTickets::class, new class extends CustomerTickets
+    {
+        public function file(Ticket $ticket, int $file): Attachment
+        {
+            return Attachment::query()->whereKey($file)->whereRelation('message', 'ticket_id', $ticket->id)->first() ?? abort(404);
+        }
+    }), 'as', 'is answered differently'],
+    'a file that says it is of somebody else' => [fn () => app()->instance(CustomerTickets::class, new class extends CustomerTickets
+    {
+        public function file(Ticket $ticket, int $file): Attachment
+        {
+            abort_if(Attachment::query()->whereKey($file)->exists() && ! Attachment::query()->whereKey($file)->whereRelation('message', 'ticket_id', $ticket->id)->exists(), 403);
+
+            return parent::file($ticket, $file);
+        }
+    }), 'as', 'is answered differently'],
     'a list that goes by the last change' => [fn () => app()->instance(CustomerTickets::class, new class extends CustomerTickets
     {
         public function of(?Authenticatable $user): Builder

@@ -14,14 +14,17 @@ use Inertia\Response;
 use Sunrice\Admin\Panel;
 use Sunrice\Admin\Users\Impersonation;
 use Sunrice\Saas\Workspaces\Workspace;
+use Sunrice\Tickets\Attachment;
 use Sunrice\Tickets\Conversation;
 use Sunrice\Tickets\CustomerTickets;
 use Sunrice\Tickets\Kind;
 use Sunrice\Tickets\Message;
 use Sunrice\Tickets\People;
 use Sunrice\Tickets\Ticket;
+use Sunrice\Tickets\TicketFiles;
 use Sunrice\Tickets\TicketsCustomerPlugin;
 use Sunrice\Tickets\TicketSettings;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Help, in the customer panel. CustomerTickets says which tickets there are for
@@ -59,7 +62,7 @@ final class CustomerTicketsController
                 ->map(fn (Workspace $workspace): array => ['id' => $workspace->id, 'name' => $workspace->name, 'reader' => $workspace->owner?->is($user) ? null : People::name($workspace->owner)])->all(),
             'categories' => $settings->categories(),
             'intro' => $settings->intro,
-            'limits' => ['subject' => Conversation::SUBJECT, 'body' => Conversation::BODY],
+            'limits' => ['subject' => Conversation::SUBJECT, 'body' => Conversation::BODY, 'files' => TicketFiles::limits()],
             'impersonating' => $this->impersonation->active(),
         ]);
     }
@@ -79,15 +82,22 @@ final class CustomerTicketsController
             'url' => self::url('index'),
             'ticket' => [...self::row($found), 'takesReplies' => $found->takesReplies()],
             'messages' => self::said($this->tickets->messages($found), $request->user()),
-            'limits' => ['body' => Conversation::BODY],
+            'limits' => ['body' => Conversation::BODY, 'files' => TicketFiles::limits()],
             'impersonating' => $this->impersonation->active(),
         ]);
+    }
+
+    public function file(Request $request, int $ticket, int $file): StreamedResponse
+    {
+        $found = $this->tickets->find($request->user(), $ticket);
+
+        return TicketFiles::send($this->tickets->file($found, $file), $ticket);
     }
 
     public function reply(Request $request, int $ticket): RedirectResponse
     {
         $found = $this->tickets->find($request->user(), $ticket);
-        $this->conversation->reply(self::person($request), $found, $request->input('body'));
+        $this->conversation->reply(self::person($request), $found, $request->input('body'), $request->file('files'));
 
         return redirect()->to(self::url('show', $found))->with('success', __('Your reply is sent.'));
     }
@@ -110,7 +120,7 @@ final class CustomerTicketsController
      * Staff speak as the brand of the panel, and no customer reads their names.
      *
      * @param  Collection<int, Message>  $messages
-     * @return list<array{side: string, name: string, body: string|null, at: string}>
+     * @return list<array{side: string, name: string, body: string|null, files: array<int, array{id: int, kind: string}>, at: string}>
      */
     private static function said(Collection $messages, ?Authenticatable $reader): array
     {
@@ -125,6 +135,7 @@ final class CustomerTicketsController
                 default => People::name($people[$message->author_id] ?? null),
             },
             'body' => $message->body,
+            'files' => $message->files->map(fn (Attachment $file): array => ['id' => $file->id, 'kind' => $file->kind])->all(),
             'at' => $message->created_at->toIso8601ZuluString(),
         ])->all());
     }

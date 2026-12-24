@@ -29,3 +29,12 @@ it('has no tickets for anybody in single tenant, and keeps those there are', fun
     }
     desk($sue)->get('/admin')->assertOk()->assertDontSee('tickets');
 });
+
+it('still removes what somebody wrote before it was single tenant', function () {
+    $ana = user('Ana');
+    $ticket = (new Ticket)->turn(State::Open)->forceFill(['opener_id' => $ana->id, 'locale' => 'en', 'subject' => 'Export fails']);
+    $ticket->save();
+    $ticket->messages()->forceCreate(['author_id' => $ana->id, 'kind' => Kind::Customer, 'body' => 'It stops.']);
+    $ana->delete();
+    expect([$ticket->refresh()->subject, $ticket->messages()->sole()->body])->toBe([null, null]);
+});

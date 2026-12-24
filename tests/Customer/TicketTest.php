@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
 use Sunrice\Admin\Security\AccountGuard;
+use Sunrice\Tickets\Attachment;
 use Sunrice\Tickets\Kind;
 use Sunrice\Tickets\Message;
 use Sunrice\Tickets\State;
 use Sunrice\Tickets\Tests\Sales;
 use Sunrice\Tickets\Ticket;
+use Sunrice\Tickets\TicketFiles;
 use Workbench\App\Models\User;
 
 beforeEach(function () {
@@ -213,16 +215,18 @@ describe('a conversation', function () {
 describe('what a page is sent', function () {
     it('is this, and nothing else', function () {
         settings(['intro' => 'We answer on weekdays.']);
-        answer($ticket = ticket($this->ana, $this->bakery));
+        answer($ticket = ticket($this->ana, $this->bakery, files: [picture('secret-name.png'), pdf()]));
+        [$picture, $pdf] = Attachment::query()->orderBy('id')->pluck('id')->all();
+        $files = TicketFiles::limits();
         $shared = array_keys(props(customer($this->ana)->get('/app/usage')));
         $own = fn (string $url): array => array_diff_key(props(customer($this->ana)->get($url)), array_flip(array_diff($shared, ['url'])));
         $row = ['id' => $ticket->id, 'subject' => 'Export fails', 'state' => 'answered', 'turned' => now()->toIso8601ZuluString()];
 
         expect($own('/app/tickets'))->toEqual(['url' => '/app/tickets', 'tickets' => ['rows' => [$row], 'total' => 1, 'page' => 1, 'pages' => 1, 'previous' => null, 'next' => null]])
-            ->and($own('/app/tickets/new'))->toEqual(['url' => '/app/tickets', 'workspaces' => [['id' => $this->bakery->id, 'name' => 'Bakery', 'reader' => 'Olga']], 'categories' => [], 'intro' => 'We answer on weekdays.', 'limits' => ['subject' => 150, 'body' => 10_000], 'impersonating' => false])
-            ->and($own("/app/tickets/{$ticket->id}"))->toEqual(['url' => '/app/tickets', 'ticket' => [...$row, 'takesReplies' => true], 'limits' => ['body' => 10_000], 'impersonating' => false, 'messages' => [
-                ['side' => 'customer', 'name' => 'You', 'body' => 'It stops at half.', 'at' => now()->toIso8601ZuluString()],
-                ['side' => 'staff', 'name' => 'Acme', 'body' => 'Try again now.', 'at' => now()->toIso8601ZuluString()],
+            ->and($own('/app/tickets/new'))->toEqual(['url' => '/app/tickets', 'workspaces' => [['id' => $this->bakery->id, 'name' => 'Bakery', 'reader' => 'Olga']], 'categories' => [], 'intro' => 'We answer on weekdays.', 'limits' => ['subject' => 150, 'body' => 10_000, 'files' => $files], 'impersonating' => false])
+            ->and($own("/app/tickets/{$ticket->id}"))->toEqual(['url' => '/app/tickets', 'ticket' => [...$row, 'takesReplies' => true], 'limits' => ['body' => 10_000, 'files' => $files], 'impersonating' => false, 'messages' => [
+                ['side' => 'customer', 'name' => 'You', 'body' => 'It stops at half.', 'files' => [['id' => $picture, 'kind' => 'jpg'], ['id' => $pdf, 'kind' => 'pdf']], 'at' => now()->toIso8601ZuluString()],
+                ['side' => 'staff', 'name' => 'Acme', 'body' => 'Try again now.', 'files' => [], 'at' => now()->toIso8601ZuluString()],
             ]]);
     });
 

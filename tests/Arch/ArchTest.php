@@ -36,7 +36,10 @@ arch('what is of staff is used by nothing of customers')
 
 it('looks for tickets in one place for customers, and in one for staff', function () {
     expect(filesWith('/(Ticket|Message)::(?!class|query\b)\w+\(|(Ticket|Message)::query\(|support_(tickets|messages|files)|messages\(\)->(?!forceCreate|max\()/'))
-        ->toBe(['CustomerTickets.php', 'Message.php', 'StaffTickets.php', 'StaffTicketsController.php', 'Ticket.php', 'TicketsServiceProvider.php']); // Three of them have the name of a table.
+        ->toBe([
+            'Attachment.php', 'Closing.php', 'Conversation.php', 'CustomerTickets.php', 'Message.php', 'Recipients.php', 'StaffTickets.php',
+            'StaffTicketsController.php', 'TellAbout.php', 'Ticket.php', 'TicketMail.php', 'TicketsServiceProvider.php',
+        ]); // Four of them have the name of a table. The mails find one by its id, and ask Recipients who may have it.
 });
 
 it('writes tickets and messages in one place', function () {

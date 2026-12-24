@@ -20,7 +20,7 @@
         "php": "^8.4",
         "illuminate/support": "^13.0",
         "sunrice/admin": "^0.8.26",
-        "sunrice/saas": "dev-littleboy130491/public-extension-points as 0.4.0"
+        "sunrice/saas": "dev-main as 0.4.1"
     },
     "require-dev": {
         "larastan/larastan": "^3.0",

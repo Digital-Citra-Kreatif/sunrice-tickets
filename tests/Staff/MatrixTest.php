@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Role as StaffRole;
 use Sunrice\Admin\Activity\Activity;
 use Sunrice\Admin\Panel;
+use Sunrice\Tickets\Attachment;
 use Sunrice\Tickets\Http\RefuseImpersonation;
 
 /*
@@ -14,7 +15,7 @@ use Sunrice\Tickets\Http\RefuseImpersonation;
  */
 
 beforeEach(function () {
-    $this->ticket = ticket(user('Ana'));
+    $this->ticket = ticket(user('Ana'), files: [picture()]);
     settings(['categories' => 'Billing']);
     note($this->ticket, 'secret-note');
     $this->url = "/admin/tickets/{$this->ticket->id}";
@@ -22,6 +23,7 @@ beforeEach(function () {
     $this->requests = [
         'list' => ['get', '/admin/tickets', []],
         'read' => ['get', $this->url, []],
+        'file' => ['get', "{$this->url}/files/".Attachment::query()->sole()->id, []],
         'answer' => ['post', "{$this->url}/answer", ['body' => 'Try again.', 'seen' => $this->ticket->messages()->max('id')]],
         'note' => ['post', "{$this->url}/note", ['note' => 'Knows a lot.']],
         'close' => ['post', "{$this->url}/close", ['seen' => $this->ticket->messages()->max('id')]],
@@ -29,7 +31,7 @@ beforeEach(function () {
         'priority' => ['patch', $this->url, ['priority' => -1]],
         'assignee' => ['patch', $this->url, ['assignee_id' => null]],
         'see the settings' => ['get', '/admin/settings/tickets', []],
-        'settings' => ['put', '/admin/settings/tickets', ['tickets' => true, 'categories' => 'Other', 'intro' => '', 'reopenDays' => 3]],
+        'settings' => ['put', '/admin/settings/tickets', ['tickets' => true, 'categories' => 'Other', 'intro' => '', 'reopenDays' => 3, 'files' => true, 'closeDays' => 7, 'address' => '']],
     ];
     $this->state = fn (): string => (string) json_encode([DB::table('support_tickets')->get(), DB::table('support_messages')->get(), DB::table('sunrice_settings')->get()]);
 });
@@ -53,7 +55,7 @@ it('lets everybody do what the specification says, and nothing else', function (
         $allowed || $response->assertDontSee('secret-note')->assertDontSee('Export fails');
     }
 })->with(function () {
-    $see = ['list', 'read'];
+    $see = ['list', 'read', 'file'];
     $answer = [...$see, 'answer', 'note', 'close', 'category', 'priority', 'assignee'];
     $settings = ['see the settings', 'settings'];
 
@@ -79,7 +81,7 @@ it('is closed to customers and guests', function () {
 
 it('asks for both permissions and against impersonating on every route', function () {
     $routes = array_filter(app('router')->getRoutes()->getRoutes(), fn ($route): bool => str_starts_with((string) $route->getName(), 'sunrice.admin.tickets.'));
-    expect($routes)->toHaveCount(6);
+    expect($routes)->toHaveCount(7);
     foreach ($routes as $route) {
         $writes = $route->methods() !== ['GET', 'HEAD'];
         expect($route->gatherMiddleware())->toContain('can:tickets.view', ...($writes ? ['can:tickets.answer', RefuseImpersonation::class] : []));
@@ -112,9 +114,9 @@ it('has a menu item and a notice for who can use them, while tickets are on', fu
 it('finds nothing while tickets are off, says before how many are open, and shows all of it again after', function () {
     $rina = staff('Rina', 'tickets.view', 'tickets.answer', 'tickets.settings.tickets');
     desk($rina)->get('/admin/settings/tickets')->assertOk()->assertSee('Not closed yet: 1.');
-    $form = ['tickets' => false, 'categories' => 'Billing', 'intro' => '', 'reopenDays' => 14];
+    $form = ['tickets' => false, 'categories' => 'Billing', 'intro' => '', 'reopenDays' => 14, 'files' => true, 'closeDays' => 7, 'address' => ''];
     desk($rina)->put('/admin/settings/tickets', $form)->assertSessionHasNoErrors();
-    foreach (array_slice($this->requests, 0, 8) as $name => [$method, $url, $data]) {
+    foreach (array_slice($this->requests, 0, 9) as $name => [$method, $url, $data]) {
         expect(desk($rina)->{$method}($url, $data)->status())->toBe(404, $name);
     }
     desk($rina)->put('/admin/settings/tickets', [...$form, 'tickets' => true])->assertSessionHasNoErrors();
@@ -123,11 +125,12 @@ it('finds nothing while tickets are off, says before how many are open, and show
 
 it('takes settings that fit, and notes in the log which ones changed', function (array $wrong, string $field) {
     $rina = staff('Rina', 'tickets.settings.tickets');
-    $form = ['tickets' => true, 'categories' => "Billing\nTechnical", 'intro' => 'On weekdays.', 'reopenDays' => 0];
+    $form = ['tickets' => true, 'categories' => "Billing\nTechnical", 'intro' => 'On weekdays.', 'reopenDays' => 0, 'files' => false, 'closeDays' => 3, 'address' => 'help@example.com'];
     desk($rina)->put('/admin/settings/tickets', [...$form, ...$wrong])->assertSessionHasErrors($field);
     desk($rina)->put('/admin/settings/tickets', $form)->assertSessionHasNoErrors();
     expect(Activity::query()->latest('id')->first()->user_name)->toBe('Rina');
 })->with([
     [['categories' => "Fine\n".str_repeat('x', 101)], 'categories'], [['intro' => str_repeat('x', 501)], 'intro'],
     [['reopenDays' => -1], 'reopenDays'], [['reopenDays' => 91], 'reopenDays'], [['reopenDays' => ''], 'reopenDays'],
+    [['closeDays' => 2], 'closeDays'], [['closeDays' => 91], 'closeDays'], [['address' => 'help'], 'address'],
 ]);

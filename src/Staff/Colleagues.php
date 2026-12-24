@@ -6,7 +6,6 @@ namespace Sunrice\Tickets\Staff;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Collection;
 use Sunrice\Admin\Panel;
 use Sunrice\Admin\Security\AccountGuard;
 use Sunrice\Tickets\People;
@@ -29,15 +28,6 @@ final class Colleagues
             ->where(fn (Builder $any) => $any->whereHas('permissions', $given)->orWhereHas('roles', fn (Builder $role) => $role->where('name', $super)->orWhereHas('permissions', $given)))
             ->get();
 
-        return self::may($people)->mapWithKeys(fn (Model $person): array => [People::id($person) => People::name($person)])->sort(SORT_NATURAL | SORT_FLAG_CASE)->all();
-    }
-
-    /**
-     * @param  Collection<int, covariant Model>  $people
-     * @return Collection<int, covariant Model>
-     */
-    private static function may(Collection $people): Collection
-    {
-        return $people->filter(fn (Model $person): bool => StaffPermission::Answer->isFor($person) && method_exists($person, 'can') && $person->can(Panel::ACCESS));
+        return $people->filter(StaffPermission::Answer->isFor(...))->mapWithKeys(fn (Model $person): array => [People::id($person) => People::name($person)])->sort(SORT_NATURAL | SORT_FLAG_CASE)->all();
     }
 }
