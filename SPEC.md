@@ -205,6 +205,7 @@ It is a normal settings section of Sunrice Admin. So changes are in its log, and
 - A button is the normal address of the page. It opens nothing by itself: they sign in, and the rule is asked.
 - **Whether they may see it is asked when the mail is sent**, not when it is queued. A colleague is asked for `tickets.answer` then. Nor is it sent when the ticket went on meanwhile: when it was answered, replied to, given to another or closed.
 - To customers in the language they last wrote in, to staff in the default of the panel. Without this an Indonesian customer gets an English mail when an English colleague answers: a mail takes the language of who causes it (`src/Mail/CustomerMail.php:39`, tried), and a job can't read what a customer chose in their panel (tried).
+- Signed with the name of the panel of who gets it: that of customers for an answer and the end that comes, that of staff for the others.
 - Who answers such a mail reaches nobody here. It says so in one line.
 
 ## 9. Screens

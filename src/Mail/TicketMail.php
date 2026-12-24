@@ -31,6 +31,12 @@ final class TicketMail extends CustomerMail
         $this->locale($occasion->isForStaff() ? PanelLocale::default() : $ticket->locale);
     }
 
+    /** Signed with the name of the panel of who gets it. */
+    protected function isForStaff(): bool
+    {
+        return $this->occasion->isForStaff();
+    }
+
     /** Whether they would still get it now, and no newer one says the same. */
     protected function isTrue(object $person): bool
     {

@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
+use Sunrice\Admin\Panel;
+use Sunrice\Admin\Panels;
 use Sunrice\Admin\Security\AccountGuard;
 use Sunrice\Tickets\Conversation;
 use Sunrice\Tickets\CustomerTickets;
@@ -334,4 +336,49 @@ it('keeps the mail that waits when a newer one can\'t be queued', function () {
     Queue::swap($queue);
     $work();
     expect(($this->to)())->toBe(['ana']);
+});
+
+/** @return list<string> who signs each mail that went out since */
+function signed(): array
+{
+    return array_map(fn (Email $mail): string => preg_match('/^Regards,\s+(.+)$/m', (string) $mail->getTextBody(), $name) === 1 ? trim($name[1]) : '', (test()->mails)());
+}
+
+it('is signed with the name of the panel of who gets it, whatever panel it is caused in', function (string $panel) {
+    [$office, $brand] = ['Admin', 'Acme'];
+    expect([Panels::default()->mailBrand()->name, Panels::get('customer')->mailBrand()->name])->toBe([$office, $brand]);
+    $signed = [];
+    foreach (occasions() as [$happened, $occasion, $to]) {
+        if ($to !== [] && ! isset($signed[$occasion->value])) {
+            $happened->call($this);
+            ($this->mails)();
+            Panels::run($panel, fn () => dispatch(new TellAbout($occasion, $this->ticket->id))); // On the sync queue it is a job like any other: packed, with its own panel.
+            $signed[$occasion->value] = signed();
+        }
+    }
+    expect($signed)->toBe(['opened' => [$office], 'replied' => [$office], 'assigned' => [$office], 'answered' => [$brand], 'closing' => [$brand]]);
+
+    // Also when it isn't made in a job.
+    $made = array_map(fn (Occasion $occasion): string => Panels::run($panel, fn (): string => (string) (new TicketMail($occasion, $this->ticket, 1))->toMail()->salutation), Occasion::cases());
+    expect($made)->toBe(["Regards,  \n{$office}", "Regards,  \n{$office}", "Regards,  \n{$office}", "Regards,  \n{$brand}", "Regards,  \n{$brand}"]);
+})->with(['that of customers' => ['customer'], 'that of staff' => [Panel::DEFAULT]]);
+
+it('is signed so when a customer, a colleague or the schedule does it', function () {
+    $page = "/tickets/{$this->ticket->id}";
+    $seen = fn (): int => (int) $this->ticket->messages()->max('id');
+    customer($this->ana)->post('/app/tickets', ['workspace_id' => null, 'category' => 'secret-category', 'subject' => 'x', 'body' => 'x'])->assertSessionHasNoErrors();
+    expect(signed())->toBe(['Admin']);
+    inTheOffice();
+    desk($this->sara)->patch("/admin{$page}", ['assignee_id' => $this->rina->id])->assertSessionHasNoErrors();
+    expect(signed())->toBe(['Admin']);
+    desk($this->rina)->post("/admin{$page}/answer", ['body' => 'x', 'seen' => $seen()])->assertSessionHasNoErrors();
+    expect(signed())->toBe(['Acme']);
+    customer($this->ana)->post("/app{$page}/reply", ['body' => 'x'])->assertSessionHasNoErrors();
+    expect(signed())->toBe(['Admin']);
+    inTheOffice();
+    desk($this->rina)->post("/admin{$page}/answer", ['body' => 'x', 'seen' => $seen()])->assertSessionHasNoErrors();
+    signed();
+    $this->travel(5)->days();
+    $this->artisan('tickets:tick')->assertSuccessful()->run();
+    expect(signed())->toBe(['Acme']);
 });

@@ -14,7 +14,7 @@
         "php": "^8.4",
         "illuminate/support": "^13.0",
         "sunrice/admin": "^0.8.26",
-        "sunrice/saas": "^0.4.2"
+        "sunrice/saas": "^0.4.3"
     },
     "require-dev": {
         "larastan/larastan": "^3.0",
