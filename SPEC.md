@@ -1,0 +1,291 @@
+# Sunrice Tickets: specification
+
+Status: approved. The build order and the security review are in the plan beside it.
+
+## 1. Summary
+
+`sunrice/tickets` adds support tickets to an app on `sunrice/saas`. A customer asks something in the customer panel, staff answer in the staff panel, and both get a mail that says so without the text.
+
+- **Optional and modular.** An app adds two plugins. Staff turn tickets on and off in settings. `sunrice/saas` doesn't know about it.
+- **Refused unless declared.** A ticket is found through one rule, and everything the customer panel shows or takes goes through it. What is not found answers 404, whatever the reason.
+- **Nothing is deleted.** Tickets close, and stay. Only when a person is anonymized or deleted do texts and files go. The rows stay.
+- **Small.** Three tables, one settings page, three permissions, one scheduled command.
+
+Code is cited as `path:line`, for `sunrice/saas` at commit `17c6517`. `admin:` is `sunrice/admin` 0.8.26 and `account:` is `sunrice/account` 0.3.16. "Tried" means that it ran in a throwaway test, of which nothing was kept.
+
+### What the code changed in the first decisions
+
+| Decided before | What the code says | Now |
+|---|---|---|
+| The owner of a workspace gives a member "all tickets" through the Access page | That page belongs to **staff**, is about all customers at once, and its list is fixed (`src/Staff/AccessForm.php:24`, `src/Limits/AccessSettings.php:15`). Owners have no page with permissions, only the roles member and admin | Not in version 1. Section 9 has the way to add it later, without a change in saas |
+| The owner sees all tickets of the workspace | After a transfer the new owner would read what the owner before wrote about their own invoices. Saas never shows those to anybody else | The owner sees the tickets that were opened **while they were the owner** (section 3) |
+| A ticket belongs to a workspace | People without one can open the panel (`src/CustomerPanelProvider.php:78`), and a plan and its invoices are about a person | A ticket is about a workspace **or about the person's own account** |
+| Staff permissions view, answer and manage | A settings section gets its own permission from Sunrice Admin (`admin:src/Panel.php:809`) | "Manage" is that one. It covers the settings and nothing else |
+| A mail has no text of the ticket "by default" | The list of settings has no switch for it | Never, in version 1 |
+
+## 2. Words
+
+| Word | Meaning |
+|---|---|
+| Ticket | One question with its conversation. Its number is its id |
+| Opener | Who opened it |
+| Owner | Who owned the workspace when it was opened, kept with the ticket |
+| Own ticket | One without a workspace: about the person's account |
+| Message | From the customer's side, from staff, or an internal note |
+
+**States**
+
+| State | Whose turn | Customers read | Staff read |
+|---|---|---|---|
+| `open` | Staff | Waiting for us · *Menunggu balasan kami* | To answer · *Perlu dibalas* |
+| `answered` | Customer | Answered · *Sudah dibalas* | Waiting for the customer · *Menunggu pelanggan* |
+| `closed` | Nobody | Closed · *Selesai* | Closed · *Selesai* |
+
+## 3. Who sees what
+
+**The rule.** Somebody sees a ticket in the customer panel when they may be a customer now (verified, not locked, multi-tenant) and one of these is true:
+
+1. They opened it, and it is an own ticket.
+2. They opened it, and they belong to its workspace now, in any role.
+3. They own its workspace now, and owned it when it was opened (`owner_id` of the ticket is theirs too).
+
+It is asked again at every request, for every page, file and write, and again when a mail is sent. Nothing is kept in a session. Removal and leaving send no event (tried: leaving sends none at all), so nothing may wait for one. No event is needed: the next request finds nothing.
+
+**Who may do what**
+
+| | Opener who belongs there | Owner | Workspace admin, other member | Removed, left, stranger, other workspace | Staff `tickets.view` | Staff `tickets.answer` | Staff `tickets.settings.tickets` |
+|---|---|---|---|---|---|---|---|
+| Know that it exists, read it, open its files | yes | yes | **404** | **404** | yes | yes | no |
+| Reply, add files, close | yes | yes | 404 | 404 | no | yes | no |
+| Reopen by replying, within the days | yes | yes | 404 | 404 | no | yes, always | no |
+| See or write internal notes | **never** | **never** | never | never | see | see and write | no |
+| See priority, assignee, or that there are notes | **never** | **never** | never | never | yes | yes | no |
+| Set category, priority, assignee | the category, when opening | no | no | no | no | yes | no |
+| Change the subject, the workspace or a message that was sent | no | no | no | no | no | no | no |
+| Settings | no | no | no | no | no | no | yes |
+
+- `tickets.answer` and the settings do nothing without `tickets.view`. Server and page both ask for it.
+- An own ticket is seen by its opener and by staff, and by nobody else in any workspace.
+- **Workspace admins see only their own**, like members. A ticket can be about money, and saas shows admins none of that (saas SPEC 8.2).
+- Permissions of staff do nothing in the customer panel. A super admin is a stranger there.
+- **The form says who will read it**: "Ana, the owner of Studio, can read this too." Who doesn't want that chooses "My account".
+- A guest is sent to sign in, an unverified person to verify, and a locked one is signed out: the panel does that already (section 10).
+- Opening is for everyone in the panel, whatever their plan or invoices, and also in a workspace that is not in use. Who lost something needs help most. Staff lock an account to stop a person.
+- **Impersonating** (`Impersonation::active()`): reading only, in both panels. One middleware on every route that writes says so, and not each controller. Sunrice Admin only lets staff act as other staff (`admin:src/Users/Impersonation.php:91`), so this is for a colleague who is a customer too. That a real impersonation arrives in the customer panel was read, not tried: the first test of that pull request proves it.
+
+**The answer never tells.** "Not found" is one page for what is missing, forbidden, switched off or in another workspace. It is never a 403, because Sunrice Admin keeps the address of those. Ids go up by one, so a customer can guess how many tickets there are in all. Saas accepts that for its own ids too.
+
+**What customers are sent** is a list written by hand of what may leave: number, subject, state, whether they can reply, and of each message the side, the name, the text, the time and its files. The query selects those columns only, and messages by "is `customer` or `staff`", never by "is not a note". So a new column or kind stays inside until somebody lets it out.
+
+- Of staff they read the brand of the panel and no name of a colleague.
+- No id of a message is sent: a gap would show that there is a note.
+- The list goes by `turned_at`, which notes, priority and assignment never touch. `updated_at` is never sent, and no list goes by it.
+
+## 4. What happens when
+
+| | From | To |
+|---|---|---|
+| A customer opens one | | `open` |
+| A customer replies | `open` | `open`, and the time they wait since stays |
+| | `answered` | `open`, waiting from now |
+| | `closed` for no longer than the days to reopen | `open` |
+| | `closed` for longer | Refused. The page offers a new ticket |
+| Staff answer | any | `answered`, and the days begin again |
+| Staff write a note, or set something | any | The same |
+| Either side closes it | `open`, `answered` | `closed` |
+| `tickets:tick`, when the days are over | `answered` | `closed` |
+
+**Closing by itself.** Two days before the end the customer gets a mail, once. A ticket is closed only when that mail is two to four days old and the days are over by the setting of now. A new answer of staff clears the mail, and the count begins again. If it is older, the command didn't run for a while: tickets were off, the app was single tenant, or the scheduler stood still. Then the customer is warned again and has two more days. So turning something off for a month closes nothing without a warning, and no date has to be kept or moved for it.
+
+**The rest, with the reason**
+
+| Case | What happens | Why |
+|---|---|---|
+| The workspace is transferred | Openers keep seeing their own while they are members. The new owner sees tickets opened from then on, and staff all of them. If it goes back, the first owner sees theirs again | It may be about the money of the owner before. A copy of the owner in the ticket decides it, with no event and nothing to move |
+| The workspace is not in use | Nothing changes. Tickets can be opened and answered | Asking why is the first thing somebody does then |
+| The workspace is deleted | The owner may, also with tickets. Those stay for staff, and no customer sees them | Saas asks only whether the entities are gone. **No foreign key**: with one the owner gets an error 500 (tried) |
+| The opener is removed or leaves | They see nothing from the next request. The owner of then still sees it. When they come back, they see it again | The rule says "while they are a member" |
+| Nobody on the customer's side can see it any more | Staff read that above the ticket, and can close it but not answer | An answer to nobody looks like help and isn't |
+| Tickets are off, or the app is single tenant | The rows stay, all pages answer 404, no mail goes out and nothing closes. Mail that waits in the queue is not sent | Off never loses data |
+| Two staff answer at once | The form carries the id of the last message it showed. The ticket is locked, and if there is a newer one, also of the customer, nothing is sent. The page shows what is new, keeps the text, and a second click sends it | The customer never gets two answers that contradict each other |
+| A customer writes while staff do | Theirs always goes in, and is told nothing about staff | They can't know, and mustn't |
+| Staff are customers too | They may answer their own ticket | An answer gives nobody anything, unlike a limit |
+
+**A person without a workspace** opens a ticket about their account. Staff see the name, the address, since when they have the account, "No workspace", and their own plan if they have one.
+
+**Anonymizing and deleting a person.** Of tickets they opened, the subject, all messages, notes and answers included, and all files go: staff write names too. Of tickets that others opened, only what they wrote and sent goes. What was running closes. The page then says "Removed". It happens in the transaction of Sunrice Account, so it is undone when that is refused (tried), and the files go after the commit. Deleting the user does the same. Both work in single tenant and with tickets off: a right to be forgotten doesn't wait for a switch.
+
+## 5. Writing: one class
+
+`Conversation` is the only class that writes tickets, messages and files, as `StaffChanges` is in saas. A customer's write is one transaction, tried three times:
+
+1. Count the limits (section 7). Refuse before a file is read.
+2. Read and draw the files again, before the transaction: it is slow.
+3. **Lock the row of the workspace, before anything is read.** Removing somebody locks the same row, so one waits for the other. Then ask `Workspace::roleOf()`. Tried on MariaDB 10.11: a transaction that locks first sees that the member is gone. One that read something first still sees them, also after the lock.
+4. Lock the ticket, ask the rule again, look at the state, write.
+5. Mail after the commit. A file is stored just before the commit, and removed again when that fails.
+
+The order of locks is that of saas, with the ticket last: users, workspace, ticket. `workspace_id` of a new ticket is looked up among those they belong to, and never changes. `owner_id`, state, side and author never come from a request: sent anyway, they are ignored.
+
+## 6. Data
+
+Three tables. The prefix is `support_`, since an app can have tickets of its own to sell. Times are in UTC.
+
+**`support_tickets`**
+
+| Column | Notes |
+|---|---|
+| `workspace_id` | null: about the person's account. No foreign key. An id that is gone gives nobody access |
+| `owner_id` | the owner when it was opened. null without a workspace |
+| `opener_id` | |
+| `locale` | the language the customer last wrote in, for mails to them |
+| `subject` | 150 characters. null once removed |
+| `category` | the text as it was chosen, so that changing the list changes no ticket. Or null |
+| `state`, `turned_at` | since when it has this state, and with `answered` the last answer. This one date gives who waits longest, when it closes and until when it reopens |
+| `warned_at` | when the mail before closing went out |
+| `priority` | -1, 0, 1 |
+| `assignee_id` | or null |
+| timestamps | |
+
+**`support_messages`**: `ticket_id`, `author_id`, `kind` (`customer`, `staff`, `note`), `body` (null once removed), `created_at`. A message is never edited.
+
+**`support_files`**: `message_id`, `path`, `kind` (`jpg`, `pdf`), `bytes`. Not the name the file had: it is one more text of a stranger, and "Picture 1" will do. A note has no files.
+
+**No foreign keys to users or workspaces.** They would stop an owner from deleting a workspace. Clearing the id would be worse: a ticket whose `workspace_id` became null would look like an own ticket, and somebody who was removed would see it again. Ids are not used twice. Between the three tables there are foreign keys, with restrict.
+
+**Indexes**, measured with 200,000 tickets and 20,000 workspaces on MariaDB 10.11:
+
+| Index | For |
+|---|---|
+| (`state`, `turned_at`) | The list of staff in its order, the command, the notice |
+| (`assignee_id`, `state`, `turned_at`) | "Mine" |
+| (`opener_id`) and (`workspace_id`, `owner_id`) | The rule for customers |
+| messages (`ticket_id`, `id`), files (`message_id`) | One ticket |
+
+**How the rule is asked matters.** With the workspaces as subqueries inside one `or`, the database walked through all tickets for somebody who has few: 0.3 seconds, and 2.3 written as `id in (… union …)`. With the ids of their workspaces read first and put in, it took about 0.01 and used both indexes. So: first `Workspace::query()->accessibleTo($user)->get(['id', 'owner_id'])`, then the tickets.
+
+## 7. Texts, files and limits
+
+- **Text only.** Kept as typed, without control characters and the ones that turn text around. Shown by React as text, with its line breaks. An address in it is text and no link, on both sides. No Markdown, no preview. A message has 10,000 characters at most.
+- **Pictures** (JPG, PNG, WebP) are drawn again, as a proof of payment is, and kept as JPG. **A PDF** is kept as it was sent and only ever leaves as a download. The bytes say what it is, not the name. Anything else is refused.
+- **Private disk**, set in config, `local` by default. A public one is refused. The path is `support/{ticket}/{random}.jpg`.
+- **Sending a file** goes through the panel, `tickets/{ticket}/files/{file}`: the rule for the ticket, then the file by its ticket and by a message that customers may see. No signed link and nothing in a public folder. With `nosniff`, a sandbox policy, `no-store`, and a name of ours: `ticket-12-1.pdf`.
+- **Limits for one person**, counted before anything else: 5 new tickets, 30 messages and 10 files an hour. 5 files with one message, 5 MB each. The numbers of an hour are constants: nobody has asked for more. Disk and size are config. Staff have no limit on messages.
+
+**Settings** (Settings → Tickets)
+
+| Setting | Default | Notes |
+|---|---|---|
+| Tickets | off | The page says how many are open before you turn it off |
+| Categories | none | One per line. Without any, the form doesn't ask |
+| Days until an answered ticket closes | 7 | 3 to 90. From the next run |
+| Days to reopen | 14 | 0 to 90 |
+| Files | on | Off: no new ones. Those that are there stay |
+| Address for new tickets | none | Without one, the dashboard still says it |
+| Text above the form | none | Plain text, 500 characters |
+
+It is a normal settings section of Sunrice Admin. So changes are in its log, and an AI agent of staff can change them only with this permission.
+
+## 8. Mails
+
+| Mail | To | Says |
+|---|---|---|
+| New ticket | The address in settings | Number, and a button |
+| The customer replied: only when the turn changes, so ten messages are one mail | The assignee if they may still see tickets, else the address | The same |
+| Assigned to you by a colleague | The assignee | The same |
+| Answered | Everybody of the customer's side who wrote in it and may see it now. If nobody, the owner, if they may | The same |
+| Closes in two days | The same people | Number, the day, and a button |
+
+- No subject, text, category or name of a workspace: a mailbox is read by others, and mail stays when access ends.
+- A button is the normal address of the page. It opens nothing by itself: they sign in, and the rule is asked.
+- **Whether they may see it is asked when the mail is sent**, not when it is queued. A colleague is asked for `tickets.view` then.
+- To customers in the language they last wrote in, to staff in the default of the panel. Without this an Indonesian customer gets an English mail when an English colleague answers: a mail takes the language of who causes it (`src/Mail/CustomerMail.php:39`, tried), and a job can't read what a customer chose in their panel (tried).
+- Who answers such a mail reaches nobody here. It says so in one line.
+
+## 9. Screens
+
+Both use the components of Sunrice Admin, so they look like the panels, dark mode included. Everything works on a phone 360 pixels wide: a list becomes rows with two lines, and the form stays under the conversation.
+
+**Customers: Help** (*Bantuan*), at `tickets` in the panel. The plugin takes another path. The list with number, subject, state and day. A form: about what (their workspaces and "My account"), category, subject, message, files. One ticket: the conversation, the reply, "Close".
+
+**Staff: Tickets** (*Tiket*)
+
+- *List*: "To answer" first, who waits longest on top. Filters: state, mine, nobody's, category, priority. Search by number, subject, name and email address, not in messages: that would be slow, and would need an index of its own.
+- *One ticket*: the conversation with notes in another colour and with a label, two separate boxes for an answer and for a note, so nobody sends one as the other. Beside it: opener, workspace, its owner, **the name of the owner's plan**, assignee, category, priority, other tickets of this person. Links to the customer and the workspace only for who has those permissions of saas.
+- Who answers a ticket of nobody gets it. Only who may answer can be assigned. Somebody who lost that permission shows as nobody.
+- *Dashboard*: a notice with how many wait, for `tickets.answer`.
+- The activity log gets who did what with which number, and no text.
+
+**The plan.** `tickets.view` shows its name, and the text of the permission says so. Limits, dates and invoices stay on the page of the customer, behind its own permission. In a member's ticket it is the plan of the owner: it is never in a page of customers.
+
+**Indonesian** follows the voice guide and word list of saas. It is written for the screen, as a good Indonesian product would say it, and not translated word by word: friendly, professional, short, the result first, one to three words on a button. Names: *Bantuan* (customers), *Tiket* (staff), *Buat tiket*, *Balas*, *Tandai selesai*, *Catatan internal*, *Ditangani oleh*, *Tiket saya*, *Belum ditangani*, *Lampiran*, *Prioritas: Tinggi, Normal, Rendah*, *Akun saya*. A test asks that every text has a line with the same placeholders.
+
+**Later, without a change in saas: "all tickets" for a member.** One table with one column, `member_id`, with a foreign key to `saas_members` that cascades, and a switch for the owner on the page Help. It ends with the membership and doesn't come back with a new invitation (tried). It earns its place when somebody asks.
+
+## 10. What it needs from the other packages
+
+### There, and enough
+
+| Needs | Given by |
+|---|---|
+| Pages and a menu item in the customer panel | `Panel::plugin()` in the app's `configure()`: `src/CustomerPanelProvider.php:68`, `admin:src/Panel.php:476`. Their routes get the guard, the check for ready, for verified and for locked by themselves: `src/CustomerPanelProvider.php:67`, `admin:src/PanelRoutes.php:103`. Tried |
+| Pages, permissions, settings and a notice for staff | `admin:src/Panel.php:770`, `:611`, `:809`, `:535` |
+| No role has them by itself, and granting one sends an alert | `defaultRole('administrator', ['!tickets.*'])` and `privilegedPermissions()`: `admin:src/Panel.php:732`, `:974` |
+| Permissions survive single tenant | Leave the plugin **out**, as `src/Saas.php:43` does. Added empty, the permissions are deleted from every role (`admin:src/Actions/Permissions/SyncPermissions.php:38`, tried). So `Tickets::staff($panel)` does the same |
+| Staff things never in the customer panel | A named panel that has any doesn't start: `admin:src/Panel.php:1364` |
+| Which workspaces somebody belongs to, and their role | `Workspace::accessibleTo()` and `roleOf()`: `src/Workspaces/Workspace.php:116`, `:124`. None for a locked or unverified person |
+| Whether somebody impersonates | `admin:src/Users/Impersonation.php:55` |
+| Anonymizing | The event `account:src/Events/Anonymized.php:19`, sent inside its transaction (`account:src/Profiles/Actions/AnonymizeAccount.php:90`) |
+| Files without `fpassthru()`, and the log | `admin:src/Support/FileStream.php:35`, `admin:src/Activity/ActivityLog.php:63` |
+| React pages in both panels | `admin:src/Panel.php:1085` |
+
+### Missing, and the smallest change
+
+All four are in `sunrice/saas`, add to it, and say nothing of tickets. Nothing is needed in `sunrice/admin` or `sunrice/account`.
+
+| Missing | Today | Change |
+|---|---|---|
+| "May this person be a customer now?", outside a request and without a workspace | `Access::person()` is internal (`src/Workspaces/Access.php:31`), and `letsIn()` is private | `Saas::isCustomer(?Authenticatable $user): bool`, used by `letsIn()` too |
+| The name of somebody's plan | `Subscription` and `Product` are internal (`src/Plans/Subscription.php:49`, `src/Plans/Product.php:30`). `Allowance` has limits only | `Allowance::planName(): ?string` |
+| Pictures drawn again, a private disk, sending safely | `ProofFiles` is internal, says its errors about the field `proof`, reads the size for proofs, and stores and sends for an invoice (`src/Billing/ProofFiles.php:59`, `:186`, `:201`, `:224`) | Move what is not about proofs to a public `Support\PrivateFiles`, which a class for each kind of file extends: take, store, respond, delete. `ProofFiles` is one. A copy would mean fixing the next bad picture twice |
+| The mail with the brand, names as text, and "is it still true?" | `CustomerMail` is internal (`src/Mail/CustomerMail.php`). A subclass from another package works (tried) | Mark it public. Not a line of code changes |
+
+### Looked at and not used
+
+| Way | Why not |
+|---|---|
+| A ticket as an entity (`Saas::entity()`) | It would count as something a plan limits: the second ticket was refused with "This workspace cannot take more" (tried). All members would see all, and the workspace could not be deleted |
+| `CustomerResource` | It is a table and a form with routes for editing, export and bulk actions. A conversation needs none, and each would have to be closed. Its rule also needs a signed-in person, and a mail has none. Saas has pages of its own too, for plan and invoices |
+| `CustomerLink` for files | It needs a resource, and its address can be used for a while. A page behind the sign-in asks each time |
+| Edit locks of Admin | The check on the last message is enough, and needs no page that stays connected |
+| Tools for AI agents | None in version 1, for either side. So no note can leave through one |
+
+### The test of the app
+
+`Isolation::panel()` fails for routes it has no case for (`src/Testing/PanelIsolation.php:873`). An app with tickets says `covered: ['tickets.*']` (tried: fails without, passes with). The package tests those pages itself, with its own list of people.
+
+## 11. Adding it to an app
+
+```php
+// The staff panel
+return Tickets::staff(Saas::staff($panel)->path('admin'));
+
+// The customer panel, in configure()
+$panel->path('app')->plugin(TicketsCustomerPlugin::make());
+```
+
+Then `migrate`, `sunrice:assets`, and turn it on in Settings → Tickets. The scheduler runs `tickets:tick` every hour, in multi-tenant only. Until `migrate` has run, the pages are not found and the rest of the app works.
+
+## 12. Not in version 1
+
+Chat, answers by mail, articles, scores, SLA clocks and a public API. Also: tools for AI agents, "all tickets" for a member (section 9), a ticket that staff open for a customer, joining two tickets, search in messages, fixed answers, a number beside the menu item (Sunrice Admin has none), and the text in mails.
+
+## 13. Decided by the owner
+
+1. Only the owner sees all tickets of a workspace. "All tickets" for a member is not in version 1.
+2. A new owner doesn't see tickets from before the transfer.
+3. A ticket can be about the person's own account, without a workspace.
+4. Everybody with `tickets.view` sees the name of the plan.
+5. Mails never have the text, and there is no switch for it.
+6. Anonymizing or deleting a person empties the texts and files of their tickets, also what staff wrote there. The rows stay.
+7. Customers read the brand as the sender, and no name of a colleague.
