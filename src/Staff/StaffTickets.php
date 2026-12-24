@@ -7,6 +7,7 @@ namespace Sunrice\Tickets\Staff;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Sunrice\Admin\Panel;
+use Sunrice\Tickets\Attachment;
 use Sunrice\Tickets\State;
 use Sunrice\Tickets\Ticket;
 
@@ -24,6 +25,11 @@ final class StaffTickets
     public function find(int $ticket, bool $lock = false): Ticket
     {
         return Ticket::query()->whereKey($ticket)->when($lock, fn (Builder $query) => $query->lockForUpdate())->first() ?? abort(404);
+    }
+
+    public function file(Ticket $ticket, int $file): Attachment
+    {
+        return Attachment::query()->whereKey($file)->whereHas('message', fn (Builder $message) => $message->where('ticket_id', $ticket->id)->whereNotNull('body'))->first() ?? abort(404);
     }
 
     /**

@@ -95,7 +95,7 @@ It is asked again at every request, for every page, file and write, and again wh
 | Either side closes it | `open`, `answered` | `closed` |
 | `tickets:tick`, when the days are over | `answered` | `closed` |
 
-**Closing by itself.** Two days before the end the customer gets a mail, once. A ticket is closed only when that mail is two to four days old and the days are over by the setting of now. A new answer of staff clears the mail, and the count begins again. If it is older, the command didn't run for a while: tickets were off, the app was single tenant, or the scheduler stood still. Then the customer is warned again and has two more days. So turning something off for a month closes nothing without a warning, and no date has to be kept or moved for it.
+**Closing by itself.** Two days before the end the customer gets a mail, once. A ticket is closed only when that mail is two to four days old and the days are over by the setting of now. A new answer of staff clears the mail, and the count begins again. If it is older, the command didn't run for a while: tickets were off, the app was single tenant, or the scheduler stood still. Then the customer is warned again and has two more days. When the mail can't be queued, it counts as not sent, and the next run tries again. The command asks both once more with the ticket locked, so two at once, or a reply at that moment, do no harm. So turning something off for a month closes nothing without a warning, and no date has to be kept or moved for it.
 
 **The rest, with the reason**
 
@@ -113,17 +113,17 @@ It is asked again at every request, for every page, file and write, and again wh
 
 **A person without a workspace** opens a ticket about their account. Staff see the name, the address, since when they have the account, "No workspace", and their own plan if they have one.
 
-**Anonymizing and deleting a person.** Of tickets they opened, the subject, all messages, notes and answers included, and all files go: staff write names too. Of tickets that others opened, only what they wrote and sent goes. What was running closes. The page then says "Removed". It happens in the transaction of Sunrice Account, so it is undone when that is refused (tried), and the files go after the commit. Deleting the user does the same. Both work in single tenant and with tickets off: a right to be forgotten doesn't wait for a switch.
+**Anonymizing and deleting a person.** Of tickets they opened, the subject, all messages, notes and answers included, and all files go: staff write names too. Of tickets that others opened, only what they wrote **as a customer** goes: the answers of a colleague who leaves are of the company, and somebody still needs them. What was running closes, for good: no reply, answer or note comes in it any more. The page then says "Removed". It happens in the transaction of Sunrice Account, so it is undone when that is refused (tried), and the files go after the commit. A file that the disk keeps is tried again by the command. Putting a user away (soft delete) removes nothing: they can come back. Deleting the user does the same. Both work in single tenant and with tickets off: a right to be forgotten doesn't wait for a switch.
 
 ## 5. Writing: one class
 
 `Conversation` is the only class that writes tickets, messages and files, as `StaffChanges` is in saas. A customer's write is one transaction, tried three times:
 
-1. Look at the texts, then count the limits (section 7). Refuse before a file is read. What is refused after that counts too, so nobody can try many ids for free, and a typing mistake doesn't count.
+1. Look at the texts, then count the limits (section 7). Refuse before a file is read. What is refused after that counts too, so nobody can try many ids for free, and a typing mistake doesn't count. Only files for which there is no room count for nothing: none of them was opened.
 2. Read and draw the files again, before the transaction: it is slow.
 3. **Lock the rows of the person and the workspace, before anything is read.** Removing somebody locks the same workspace, so one waits for the other. Locking or anonymizing an account changes the row of the person, and an own ticket has no workspace to wait for. Then ask `Workspace::roleOf()`. Tried on MariaDB 10.11: a transaction that locks first sees that the member is gone. One that read something first still sees them, also after the lock.
 4. Lock the ticket, ask the rule again, look at the state, write.
-5. Mail after the commit. A file is stored just before the commit, and removed again when that fails.
+5. Mail after the commit, and never a reason to fail: who reads an error sends it all again. A file is stored just before the commit, and removed again when that fails.
 
 The order of locks is that of saas, with the ticket last: users, workspace, ticket. `workspace_id` of a new ticket is looked up among those they belong to, and never changes. `owner_id`, state, side and author never come from a request: sent anyway, they are ignored.
 
@@ -149,7 +149,7 @@ Three tables. The prefix is `support_`, since an app can have tickets of its own
 
 **`support_messages`**: `ticket_id`, `author_id`, `kind` (`customer`, `staff`, `note`), `body` (null once removed), `created_at`. A message is never edited.
 
-**`support_files`**: `message_id`, `path`, `kind` (`jpg`, `pdf`), `bytes`. Not the name the file had: it is one more text of a stranger, and "Picture 1" will do. A note has no files.
+**`support_files`**: `message_id`, `path`, `kind` (`jpg`, `pdf`), `bytes`. Not the name the file had: it is one more text of a stranger, and "Attachment 1" will do. A note has no files.
 
 **No foreign keys to users or workspaces.** They would stop an owner from deleting a workspace. Clearing the id would be worse: a ticket whose `workspace_id` became null would look like an own ticket, and somebody who was removed would see it again. Ids are not used twice. Between the three tables there are foreign keys, with restrict.
 
@@ -161,6 +161,7 @@ Three tables. The prefix is `support_`, since an app can have tickets of its own
 | (`assignee_id`, `state`, `turned_at`) | "Mine" |
 | (`opener_id`) and (`workspace_id`, `owner_id`) | The rule for customers |
 | messages (`ticket_id`, `id`), files (`message_id`) | One ticket |
+| messages (`author_id`, `kind`) | Removing what somebody wrote |
 
 **How the rule is asked matters.** With the workspaces as subqueries inside one `or`, the database walked through all tickets for somebody who has few: 0.3 seconds, and 2.3 written as `id in (… union …)`. With the ids of their workspaces read first and put in, it took about 0.01 and used both indexes. So: first `Workspace::query()->accessibleTo($user)->get(['id', 'owner_id'])`, then the tickets.
 
@@ -169,8 +170,8 @@ Three tables. The prefix is `support_`, since an app can have tickets of its own
 - **Text only.** Kept as typed, without control characters and the ones that turn text around. Shown by React as text, with its line breaks. An address in it is text and no link, on both sides. No Markdown, no preview. A message has 10,000 characters at most.
 - **Pictures** (JPG, PNG, WebP) are drawn again, as a proof of payment is, and kept as JPG. **A PDF** is kept as it was sent and only ever leaves as a download. The bytes say what it is, not the name. Anything else is refused.
 - **Private disk**, set in config, `local` by default. A public one is refused. The path is `support/{ticket}/{random}.jpg`.
-- **Sending a file** goes through the panel, `tickets/{ticket}/files/{file}`: the rule for the ticket, then the file by its ticket and by a message that customers may see. No signed link and nothing in a public folder. With `nosniff`, a sandbox policy, `no-store`, and a name of ours: `ticket-12-1.pdf`.
-- **Limits for one person**, counted before anything else: 5 new tickets, 30 messages and 10 files an hour. 5 files with one message, 5 MB each. The numbers of an hour are constants: nobody has asked for more. Disk and size are config. Staff have no limit on messages.
+- **Sending a file** goes through the panel, `tickets/{ticket}/files/{file}`: the rule for the ticket, then the file by its ticket and by a message that customers may see. No signed link and nothing in a public folder. With `nosniff`, a sandbox policy, `no-store`, and a name of ours: `ticket-12-31.pdf`, with the number of the file.
+- **Limits for one person**, counted before anything else: 5 new tickets, 30 messages and 10 files an hour. 5 files with one message, 5 MB each. The numbers of an hour are constants: nobody has asked for more. Disk and size are config. Staff have no limit in an hour, and the same one for a message. The page says what is too much before anything is sent, by what PHP takes too.
 
 **Settings** (Settings → Tickets)
 
@@ -178,10 +179,10 @@ Three tables. The prefix is `support_`, since an app can have tickets of its own
 |---|---|---|
 | Tickets | off | The page says how many are open before you turn it off |
 | Categories | none | One per line, 100 characters each. Without any, the form doesn't ask |
-| Days until an answered ticket closes (with the command) | 7 | 3 to 90. From the next run |
+| Days until an answered ticket closes | 7 | 3 to 90. From the next run |
 | Days to reopen | 14 | 0 to 90 |
-| Files (with the files, plan 4) | on | Off: no new ones. Those that are there stay |
-| Address for new tickets (with the mails) | none | Without one, the dashboard still says it |
+| Files | on | Off: no new ones, also from a page that was open: that is said, and not left out in silence. Those that are there stay |
+| Address for new tickets | none | Without one, the dashboard still says it |
 | Text above the form | none | Plain text, 500 characters |
 
 It is a normal settings section of Sunrice Admin. So changes are in its log, and an AI agent of staff can change them only with this permission.
@@ -191,14 +192,15 @@ It is a normal settings section of Sunrice Admin. So changes are in its log, and
 | Mail | To | Says |
 |---|---|---|
 | New ticket | The address in settings | Number, and a button |
-| The customer replied: only when the turn changes, so ten messages are one mail | The assignee if they may still see tickets, else the address | The same |
+| The customer replied: only when the turn changes, so ten messages are one mail | The assignee if they may still answer, else the address. As on the pages, a ticket of who no longer may is nobody's | The same |
 | Assigned to you by a colleague | The assignee | The same |
-| Answered | Everybody of the customer's side who wrote in it and may see it now. If nobody, the owner, if they may | The same |
-| Closes in two days | The same people | Number, the day, and a button |
+| Answered: when the turn changes, or the answer before is more than an hour old | Everybody of the customer's side who wrote in it and may see it now. If nobody, the owner, if they may | The same |
+| Closes in two days | The same people | The day in the text, and a button |
 
+- **One mail for a turn.** Three answers in five minutes are one. An answer more than an hour after the last one has a mail of its own, although the turn is the same: "we look into it" is often followed by "it works now", and nobody would know.
 - No subject, text, category or name of a workspace: a mailbox is read by others, and mail stays when access ends.
 - A button is the normal address of the page. It opens nothing by itself: they sign in, and the rule is asked.
-- **Whether they may see it is asked when the mail is sent**, not when it is queued. A colleague is asked for `tickets.view` then.
+- **Whether they may see it is asked when the mail is sent**, not when it is queued. A colleague is asked for `tickets.answer` then. Nor is it sent when the ticket went on meanwhile: when it was answered, replied to, given to another or closed.
 - To customers in the language they last wrote in, to staff in the default of the panel. Without this an Indonesian customer gets an English mail when an English colleague answers: a mail takes the language of who causes it (`src/Mail/CustomerMail.php:39`, tried), and a job can't read what a customer chose in their panel (tried).
 - Who answers such a mail reaches nobody here. It says so in one line.
 

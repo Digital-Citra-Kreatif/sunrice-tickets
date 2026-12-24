@@ -2,6 +2,7 @@ import { t } from '@imajiner/admin-sdk';
 import { Button, Card, CardContent, CardFooter, Input, PageHeader, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Textarea, useBreadcrumbs } from '@imajiner/admin-sdk/ui';
 import { Head, useForm } from '@inertiajs/react';
 import type { ChangeEvent, FormEvent } from 'react';
+import { Files, problem, type FileLimits } from '../../files';
 import { Field, OnlyLooking } from '../../form';
 
 interface Props {
@@ -11,7 +12,7 @@ interface Props {
     categories: string[];
     /** What staff say above the form. */
     intro: string;
-    limits: { subject: number; body: number };
+    limits: { subject: number; body: number; files: FileLimits | null };
     impersonating: boolean;
 }
 
@@ -21,11 +22,13 @@ const ACCOUNT = 'account';
 export default function HelpNew({ url, workspaces, categories, intro, limits, impersonating }: Props) {
     useBreadcrumbs([{ label: t('Help'), href: url }, { label: t('New ticket') }]);
     // Who has a workspace chooses, since that says who can read it. Until then it is undefined, and not sent.
-    const form = useForm<{ workspace_id?: string | null; category: string; subject: string; body: string }>({ workspace_id: workspaces.length === 0 ? null : undefined, category: '', subject: '', body: '' });
+    const form = useForm<{ workspace_id?: string | null; category: string; subject: string; body: string; files: File[] }>({ workspace_id: workspaces.length === 0 ? null : undefined, category: '', subject: '', body: '', files: [] });
     const about = form.data.workspace_id;
     const workspace = workspaces.find(({ id }) => String(id) === about);
     const send = (event: FormEvent) => {
         event.preventDefault();
+        // With files everything is sent as text, and what isn't chosen yet would arrive as "my account".
+        form.transform(({ workspace_id, ...data }) => (workspace_id === undefined ? data : { ...data, workspace_id }));
         form.post(url, { preserveScroll: 'errors' });
     };
 
@@ -63,8 +66,9 @@ export default function HelpNew({ url, workspaces, categories, intro, limits, im
                         <Field id="body" label={t('Your message')} error={form.errors.body} help={t('Tell us what you did, and what you expected to happen.')}>
                             <Textarea id="body" required rows={8} maxLength={limits.body} value={form.data.body} aria-invalid={form.errors.body !== undefined} onChange={(e: ChangeEvent<HTMLTextAreaElement>) => form.setData('body', e.target.value)} />
                         </Field>
+                        <Files form={form} limits={limits.files} />
                     </CardContent>
-                    <CardFooter><Button type="submit" className="tickets:max-sm:w-full" disabled={form.processing || impersonating}>{t('Send ticket')}</Button></CardFooter>
+                    <CardFooter><Button type="submit" className="tickets:max-sm:w-full" disabled={form.processing || impersonating || problem(form.data.files, limits.files) !== undefined}>{t('Send ticket')}</Button></CardFooter>
                 </Card>
             </form>
         </div>

@@ -1,15 +1,15 @@
 import { t } from '@imajiner/admin-sdk';
 import { Badge, Card } from '@imajiner/admin-sdk/ui';
-import { LockKeyhole } from 'lucide-react';
+import { FileText, LockKeyhole } from 'lucide-react';
 import { time } from './ticket';
 
 /** A customer is never sent a note, nor an id: a gap between two would show that there is one. */
-export interface Message { id?: number; side: 'customer' | 'staff' | 'note'; name: string; /** Null once it was removed. */ body: string | null; at: string }
+export interface Message { id?: number; side: 'customer' | 'staff' | 'note'; name: string; /** Null once it was removed. */ body: string | null; files: { id: number; kind: 'jpg' | 'pdf' }[]; at: string }
 
 const colours = { customer: '', staff: 'tickets:bg-muted/60', note: 'tickets:bg-amber-500/10' };
 
-/** The oldest first. `isNew`: what came in since the page was read. */
-export function Conversation({ messages, isNew = () => false }: { messages: Message[]; isNew?: (message: Message) => boolean }) {
+/** The oldest first. `files`: the address where the files are. `isNew`: what came in since the page was read. */
+export function Conversation({ messages, files, isNew = () => false }: { messages: Message[]; files: string; isNew?: (message: Message) => boolean }) {
     return (
         <Card className="tickets:gap-0 tickets:overflow-hidden tickets:py-0">
             <ol className="tickets:divide-y tickets:divide-border">
@@ -27,6 +27,19 @@ export function Conversation({ messages, isNew = () => false }: { messages: Mess
                         {message.body === null
                             ? <p className="tickets:mt-1.5 tickets:text-sm tickets:text-muted-foreground tickets:italic">{t('Removed')}</p>
                             : <p dir="auto" className="tickets:mt-1.5 tickets:text-sm tickets:leading-relaxed tickets:whitespace-pre-wrap tickets:[overflow-wrap:anywhere]">{message.body}</p>}
+                        {message.files.length > 0 && (
+                            <ul className="tickets:mt-3 tickets:flex tickets:flex-wrap tickets:gap-2">
+                                {message.files.map(({ id, kind }, at) => (
+                                    <li key={id}>
+                                        <a href={`${files}/${id}`} target="_blank" rel="noopener" className="tickets:flex tickets:h-20 tickets:items-center tickets:gap-2 tickets:overflow-hidden tickets:rounded-md tickets:border tickets:border-border tickets:bg-card tickets:text-sm tickets:hover:border-foreground/40">
+                                            {kind === 'jpg'
+                                                ? <img src={`${files}/${id}`} alt={t('Attachment :number', { number: at + 1 })} loading="lazy" className="tickets:h-full tickets:max-w-40 tickets:min-w-20 tickets:object-cover" />
+                                                : <span className="tickets:flex tickets:items-center tickets:gap-2 tickets:px-4"><FileText aria-hidden="true" className="tickets:size-5 tickets:shrink-0 tickets:text-muted-foreground" />{t('Attachment :number', { number: at + 1 })} (PDF)</span>}
+                                        </a>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
                     </li>
                 ))}
             </ol>

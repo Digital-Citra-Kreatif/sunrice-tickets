@@ -67,13 +67,22 @@ class CustomerTickets
     }
 
     /**
-     * What they read in a ticket they see, the oldest first. Without the ids:
-     * a gap between two would show that there is a note.
+     * What they read in a ticket they see, the oldest first. The ids are for
+     * the files, and never go out: a gap between two would show that there is
+     * a note.
      *
      * @return Collection<int, Message>
      */
     public function messages(Ticket $ticket): Collection
     {
-        return $ticket->messages()->whereIn('kind', Kind::forCustomers())->orderBy('id')->get(['author_id', 'kind', 'body', 'created_at']);
+        return $ticket->messages()->whereIn('kind', Kind::forCustomers())->with('files')->orderBy('id')->get(['id', 'author_id', 'kind', 'body', 'created_at']);
+    }
+
+    /** A file in a ticket they see, with a message they read. */
+    public function file(Ticket $ticket, int $file): Attachment
+    {
+        return Attachment::query()->whereKey($file)
+            ->whereHas('message', fn (Builder $message) => $message->where('ticket_id', $ticket->id)->whereIn('kind', Kind::forCustomers())->whereNotNull('body'))
+            ->first() ?? abort(404);
     }
 }

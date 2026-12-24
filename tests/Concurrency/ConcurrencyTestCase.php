@@ -35,6 +35,7 @@ abstract class ConcurrencyTestCase extends TestCase
         if ($this->app !== null) {
             $people = User::query()->where('email', 'like', '%@race.example.com')->pluck('id');
             $tickets = DB::table('support_tickets')->whereIn('opener_id', $people);
+            DB::table('support_files')->whereIn('message_id', DB::table('support_messages')->whereIn('ticket_id', $tickets->clone()->select('id'))->select('id'))->delete();
             DB::table('support_messages')->whereIn('ticket_id', $tickets->clone()->select('id'))->delete();
             $tickets->delete();
             DB::table('sunrice_activity')->where('subject_type', 'ticket')->delete();

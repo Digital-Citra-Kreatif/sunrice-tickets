@@ -15,6 +15,7 @@ use Inertia\Response;
 use Sunrice\Admin\Users\Impersonation;
 use Sunrice\Saas\Facades\Saas;
 use Sunrice\Saas\Workspaces\Workspace;
+use Sunrice\Tickets\Attachment;
 use Sunrice\Tickets\Conversation;
 use Sunrice\Tickets\CustomerTickets;
 use Sunrice\Tickets\Message;
@@ -24,8 +25,10 @@ use Sunrice\Tickets\Staff\StaffPermission;
 use Sunrice\Tickets\Staff\StaffTickets;
 use Sunrice\Tickets\State;
 use Sunrice\Tickets\Ticket;
+use Sunrice\Tickets\TicketFiles;
 use Sunrice\Tickets\TicketSettings;
 use Sunrice\Tickets\TicketsStaffPlugin;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Tickets, in the panel of staff. The routes ask for the permissions.
@@ -65,7 +68,7 @@ final class StaffTicketsController
         $filters = self::filters($request);
         $workspace = $found->workspace_id === null ? null : Workspace::query()->find($found->workspace_id);
         $owner = $found->workspace_id === null ? $found->opener_id : $workspace->owner_id ?? $found->owner_id;
-        $messages = $found->messages()->orderBy('id')->get();
+        $messages = $found->messages()->with('files')->orderBy('id')->get();
         $people = People::find([$found->opener_id, $owner, ...$messages->map(fn (Message $message): int => $message->author_id)->all()]);
         $colleagues = Colleagues::answering();
 
@@ -75,7 +78,9 @@ final class StaffTicketsController
             'ticket' => [...self::rows([$found], $colleagues)[0], 'assigneeId' => isset($colleagues[$found->assignee_id ?? 0]) ? $found->assignee_id : null],
             'messages' => $messages->map(fn (Message $message): array => [
                 'id' => $message->id, 'side' => $message->kind->value, 'name' => People::name($people[$message->author_id] ?? null),
-                'body' => $message->body, 'at' => $message->created_at->toIso8601ZuluString(),
+                'body' => $message->body,
+                'files' => $message->files->map(fn (Attachment $file): array => ['id' => $file->id, 'kind' => $file->kind])->all(),
+                'at' => $message->created_at->toIso8601ZuluString(),
             ])->all(),
             'customer' => self::person($people[$found->opener_id] ?? null, $staff),
             'workspace' => $workspace === null ? null : ['name' => $workspace->name, 'url' => self::link($staff, 'saas.workspaces', ['workspace' => $workspace->id])],
@@ -87,17 +92,23 @@ final class StaffTicketsController
             'next' => $this->tickets->next($found, $filters, self::me($request)),
             'colleagues' => array_map(fn (int $id): array => ['id' => $id, 'name' => $colleagues[$id], 'you' => $id === self::me($request)], array_keys($colleagues)),
             'categories' => array_values(array_unique(array_filter([...app(TicketSettings::class)->categories(), $found->category]))),
-            'limits' => ['body' => Conversation::BODY],
+            'limits' => ['body' => Conversation::BODY, 'files' => TicketFiles::limits()],
+            'removed' => $found->isRemoved(),
             'may' => ['answer' => StaffPermission::Answer->isFor($staff)],
             'impersonating' => $this->impersonation->active(),
         ]);
+    }
+
+    public function file(int $ticket, int $file): StreamedResponse
+    {
+        return TicketFiles::send($this->tickets->file($this->tickets->find($ticket), $file), $ticket);
     }
 
     /** Stays with the ticket, or goes on to the one that waits next. */
     public function answer(Request $request, int $ticket): RedirectResponse
     {
         $found = $this->tickets->find($ticket);
-        $this->conversation->answer(self::staff($request), $found, $request->input('body'), $request->input('seen'));
+        $this->conversation->answer(self::staff($request), $found, $request->input('body'), $request->input('seen'), $request->file('files'));
         if (! $request->boolean('next')) {
             return $this->back($request, $found, __('Your answer is sent.'));
         }
@@ -128,7 +139,7 @@ final class StaffTicketsController
     public function update(Request $request, int $ticket): RedirectResponse
     {
         $found = $this->tickets->find($ticket);
-        $this->conversation->arrange($found, $request->only(['category', 'priority', 'assignee_id']));
+        $this->conversation->arrange(self::staff($request), $found, $request->only(['category', 'priority', 'assignee_id']));
 
         return $this->back($request, $found, __('Saved.'));
     }

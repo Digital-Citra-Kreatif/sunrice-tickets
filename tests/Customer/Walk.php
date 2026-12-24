@@ -9,6 +9,7 @@ use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\ViewErrorBag;
 use Inertia\Inertia;
 use PHPUnit\Framework\Assert;
@@ -20,7 +21,9 @@ use Sunrice\Admin\Security\AccountGuard;
 use Sunrice\Saas\Workspaces\Member;
 use Sunrice\Saas\Workspaces\Role;
 use Sunrice\Saas\Workspaces\Workspace;
+use Sunrice\Tickets\Attachment;
 use Sunrice\Tickets\Conversation;
+use Sunrice\Tickets\Kind;
 use Sunrice\Tickets\Ticket;
 use Sunrice\Tickets\TicketsCustomerPlugin;
 use Workbench\App\Models\User;
@@ -38,6 +41,8 @@ final class Walk
     private const LISTS = ['index' => 'GET', 'create' => 'GET'];
 
     private const ABOUT_ONE = ['show' => 'GET', 'reply' => 'POST', 'close' => 'POST'];
+
+    private const ABOUT_A_FILE = ['file' => 'GET'];
 
     private const OPENS = ['store' => 'POST'];
 
@@ -77,7 +82,7 @@ final class Walk
     /** @return list<string> */
     public static function routes(): array
     {
-        return array_keys([...self::LISTS, ...self::OPENS, ...self::ABOUT_ONE]);
+        return array_keys([...self::LISTS, ...self::OPENS, ...self::ABOUT_ONE, ...self::ABOUT_A_FILE]);
     }
 
     /**
@@ -213,6 +218,24 @@ final class Walk
                 }
             }
         }
+
+        foreach (self::ABOUT_A_FILE as $route => $method) {
+            $missing = array_map(fn (bool $json): string => $this->ask($user, $method, $route, self::MISSING, json: $json, file: self::MISSING)['said'], [false, true]);
+            foreach (Attachment::query()->with('message')->get() as $file) {
+                $of = array_find_key($this->tickets, fn (Ticket $ticket): bool => $ticket->id === $file->message->ticket_id);
+                $kind = $file->message->kind->value;
+                // At its own address, and behind each ticket that they do see.
+                foreach (array_unique([$of, ...$sees]) as $behind) {
+                    foreach ([false, true] as $json) {
+                        $is = "{$route} of a {$kind} in \"{$of}\", behind \"{$behind}\", asked by {$who}".($json ? ' as JSON' : '');
+                        $answer = $this->ask($user, $method, $route, $this->tickets[$behind]->id, json: $json, file: $file->id);
+                        $behind === $of && in_array($of, $sees, true) && $file->message->kind !== Kind::Note
+                            ? Assert::assertTrue($answer['ok'], "{$is}, is refused.")
+                            : Assert::assertSame($missing[(int) $json], $answer['said'], "{$is}, is answered differently than for one that doesn't exist.");
+                    }
+                }
+            }
+        }
     }
 
     /**
@@ -237,7 +260,7 @@ final class Walk
         foreach (array_reverse($this->tickets) as $ticket) {
             test()->travel(1)->minutes();
             app(Conversation::class)->note(colleague(), $ticket, 'secret-note');
-            app(Conversation::class)->arrange($ticket, ['priority' => -1, 'assignee_id' => null]);
+            app(Conversation::class)->arrange(colleague(), $ticket, ['priority' => -1, 'assignee_id' => null]);
         }
         foreach ($look() as $page => $said) {
             Assert::assertSame($before[$page], $said, "{$page}, read by {$who}, changes with what staff do for themselves.");
@@ -253,9 +276,12 @@ final class Walk
     private function ticket(string $name, User $opener, ?Workspace $workspace = null): Ticket
     {
         test()->travel(1)->minutes(); // So the list has an order.
-        $ticket = ticket($opener, $workspace, "secret-{$name}", "secret-{$name}");
+        $ticket = ticket($opener, $workspace, "secret-{$name}", "secret-{$name}", [picture()]);
+        Storage::disk('local')->put('note.pdf', '%PDF-1.4');
+        $ticket->messages()->forceCreate(['author_id' => $opener->id, 'kind' => Kind::Note, 'body' => 'secret-note'])
+            ->files()->forceCreate(['path' => 'note.pdf', 'kind' => 'pdf', 'bytes' => 1]); // Staff can't send one, but the rule doesn't count on that.
         note($ticket, 'secret-note'); // By secret-colleague, who has it then, with a high priority.
-        answer($ticket, "secret-{$name}");
+        answer($ticket, "secret-{$name}", [pdf()]);
 
         return $ticket;
     }
@@ -280,7 +306,7 @@ final class Walk
      *
      * @return array{ok: bool, status: int, said: string, props: array<string, mixed>, changed: bool}
      */
-    private function ask(?User $user, string $method, string $route, ?int $id = null, array $data = [], bool $json = false): array
+    private function ask(?User $user, string $method, string $route, ?int $id = null, array $data = [], bool $json = false, ?int $file = null): array
     {
         app('session.store')->flush();
         app('auth')->forgetGuards();
@@ -294,7 +320,7 @@ final class Walk
         DB::beginTransaction();
         try {
             $before = $state();
-            $response = app(Kernel::class)->handle(Request::create(route(TicketsCustomerPlugin::ROUTES.$route, $id === null ? [] : ['ticket' => $id]), $method, $data, server: [
+            $response = app(Kernel::class)->handle(Request::create(route(TicketsCustomerPlugin::ROUTES.$route, array_filter(['ticket' => $id, 'file' => $file])), $method, $data, server: [
                 'HTTP_REFERER' => url('app/tickets'), ...($json ? ['HTTP_ACCEPT' => 'application/json'] : ['HTTP_X_INERTIA' => 'true', 'HTTP_X_INERTIA_VERSION' => Inertia::getVersion()]),
             ]));
             $changed = $state() !== $before;
@@ -310,7 +336,7 @@ final class Walk
         $cookies = array_map(fn ($cookie): string => $cookie->getName(), $response->headers->getCookies());
         $said = (string) json_encode([$response->getStatusCode(), $headers, $cookies, $errors, $session->get('success'), $session->get('error'), json_decode((string) $response->getContent()) ?? $response->getContent()], JSON_UNESCAPED_SLASHES);
         // What was asked for can be in it, and the id of a message is another one every time.
-        $said = (string) preg_replace(['~(tickets(?:/|%2F))'.($id ?? '\d+').'\b~', '~\b[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\b|\b[0-9a-f]{40}\b~'], ['$1{id}', ''], $said);
+        $said = (string) preg_replace(['~(files(?:/|%2F))\d+~', '~(tickets(?:/|%2F))'.($id ?? '\d+').'\b~', '~\b[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\b|\b[0-9a-f]{40}\b~'], ['$1{file}', '$1{id}', ''], $said);
 
         return [
             'ok' => $response->getStatusCode() < 400 && $errors === null && ($to === '' || str_contains($to, '/app/')),

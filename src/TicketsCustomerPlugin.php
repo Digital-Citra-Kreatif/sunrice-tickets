@@ -44,10 +44,11 @@ final class TicketsCustomerPlugin extends BasePlugin
     {
         $panel->navigation(NavigationItem::make('tickets-customer.help')->label('Help')->url($this->path)->icon('life-buoy')->sort(220)->visible(fn (): bool => Tickets::areOn()));
         $panel->routes(function (): void {
-            Route::controller(CustomerTicketsController::class)->prefix($this->path)->name('tickets.')->middleware(EnsureOn::class)->where(['ticket' => '[0-9]{1,18}'])->group(function (): void {
+            Route::controller(CustomerTicketsController::class)->prefix($this->path)->name('tickets.')->middleware(EnsureOn::class)->where(['ticket' => '[0-9]{1,18}', 'file' => '[0-9]{1,18}'])->group(function (): void {
                 Route::get('/', 'index')->name('index');
                 Route::get('new', 'create')->name('create');
                 Route::get('{ticket}', 'show')->name('show');
+                Route::get('{ticket}/files/{file}', 'file')->name('file');
                 Route::middleware(RefuseImpersonation::class)->group(function (): void {
                     Route::post('/', 'store')->name('store');
                     Route::post('{ticket}/reply', 'reply')->name('reply');

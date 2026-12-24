@@ -63,16 +63,16 @@ Files on both sides with the route that sends them, the five mails, `tickets:tic
 
 **Accepted when**
 
-- [ ] A picture is drawn again: what was hidden in it is gone. A PDF leaves only as a download. SVG, HTML and a script named `.jpg` are refused.
-- [ ] A file is found only through its ticket. The id of a file of another ticket with an own ticket in front answers 404.
-- [ ] Each file answers with `nosniff`, the sandbox policy and `no-store`. A public disk is refused.
-- [ ] A transaction that fails leaves no file behind.
-- [ ] No mail has the subject, text, category or workspace. The test looks for secret words in the HTML, the plain text and the subject line.
-- [ ] Staff get the mail about a new ticket. In a request of the customer panel nobody has a permission of staff (Sunrice Admin sees to that), so who gets it is decided in the job, not there.
-- [ ] A mail that waits while the person is removed, locked or loses the permission is not sent.
-- [ ] A mail to an Indonesian customer is Indonesian when an English colleague answers.
-- [ ] Closing: the mail first, two days later closed, once each, also when the command runs twice. After a month without the command the customer is warned again before anything closes.
-- [ ] Anonymizing, in both modes and with tickets off: texts and files are gone, the rows stay. When the account refuses it, nothing is gone, files included.
+- [x] A picture is drawn again: what was hidden in it is gone. A PDF leaves only as a download. SVG, HTML and a script named `.jpg` are refused.
+- [x] A file is found only through its ticket. The id of a file of another ticket with an own ticket in front answers 404.
+- [x] Each file answers with `nosniff`, the sandbox policy and `no-store`. A public disk is refused.
+- [x] A transaction that fails leaves no file behind.
+- [x] No mail has the subject, text, category or workspace. The test looks for secret words in the HTML, the plain text and the subject line.
+- [x] Staff get the mail about a new ticket. In a request of the customer panel nobody has a permission of staff (Sunrice Admin sees to that), so who gets it is decided in the job, not there.
+- [x] A mail that waits while the person is removed, locked or loses the permission is not sent.
+- [x] A mail to an Indonesian customer is Indonesian when an English colleague answers.
+- [x] Closing: the mail first, two days later closed, once each, also when the command runs twice. After a month without the command the customer is warned again before anything closes.
+- [x] Anonymizing, in both modes and with tickets off: texts and files are gone, the rows stay. When the account refuses it, nothing is gone, files included.
 
 ## 5. Security review, phones, languages, README, release
 

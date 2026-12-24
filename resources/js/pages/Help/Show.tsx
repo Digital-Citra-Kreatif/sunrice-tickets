@@ -4,10 +4,11 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { Check } from 'lucide-react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { Conversation, type Message } from '../../conversation';
+import { Files, problem, type FileLimits } from '../../files';
 import { Field, OnlyLooking } from '../../form';
 import { State, subject, type Ticket } from '../../ticket';
 
-interface Props { url: string; ticket: Ticket & { takesReplies: boolean }; messages: Message[]; limits: { body: number }; impersonating: boolean }
+interface Props { url: string; ticket: Ticket & { takesReplies: boolean }; messages: Message[]; limits: { body: number; files: FileLimits | null }; impersonating: boolean }
 
 export default function HelpShow({ url, ticket, messages, limits, impersonating }: Props) {
     useBreadcrumbs([{ label: t('Help'), href: url }, { label: `#${ticket.id}` }]);
@@ -21,9 +22,9 @@ export default function HelpShow({ url, ticket, messages, limits, impersonating 
                     <Button variant="outline" disabled={closing.processing || impersonating} onClick={() => closing.post(`${url}/${ticket.id}/close`, { preserveScroll: true })}><Check aria-hidden="true" />{t('Mark as done')}</Button>
                 )} />
             {impersonating && <OnlyLooking />}
-            <Conversation messages={messages} />
+            <Conversation messages={messages} files={`${url}/${ticket.id}/files`} />
             {ticket.takesReplies
-                ? <Reply url={`${url}/${ticket.id}/reply`} closed={ticket.state === 'closed'} most={limits.body} disabled={impersonating} />
+                ? <Reply url={`${url}/${ticket.id}/reply`} closed={ticket.state === 'closed'} limits={limits} disabled={impersonating} />
                 : (
                     <div className="tickets:flex tickets:flex-wrap tickets:items-center tickets:justify-between tickets:gap-3 tickets:text-sm tickets:text-muted-foreground">
                         <p>{t('This ticket was closed a while ago. Do you still need help?')}</p>
@@ -34,8 +35,8 @@ export default function HelpShow({ url, ticket, messages, limits, impersonating 
     );
 }
 
-function Reply({ url, closed, most, disabled }: { url: string; closed: boolean; most: number; disabled: boolean }) {
-    const form = useForm({ body: '' });
+function Reply({ url, closed, limits, disabled }: { url: string; closed: boolean; limits: Props['limits']; disabled: boolean }) {
+    const form = useForm<{ body: string; files: File[] }>({ body: '', files: [] });
     const send = (event: FormEvent) => {
         event.preventDefault();
         form.post(url, { preserveScroll: true, onSuccess: () => form.reset() });
@@ -44,12 +45,13 @@ function Reply({ url, closed, most, disabled }: { url: string; closed: boolean; 
     return (
         <form onSubmit={send}>
             <Card>
-                <CardContent>
+                <CardContent className="tickets:grid tickets:gap-5">
                     <Field id="body" label={t('Your reply')} error={form.errors.body} help={closed && t('This ticket is closed. Your reply opens it again.')}>
-                        <Textarea id="body" required rows={5} maxLength={most} value={form.data.body} aria-invalid={form.errors.body !== undefined} onChange={(e: ChangeEvent<HTMLTextAreaElement>) => form.setData('body', e.target.value)} />
+                        <Textarea id="body" required rows={5} maxLength={limits.body} value={form.data.body} aria-invalid={form.errors.body !== undefined} onChange={(e: ChangeEvent<HTMLTextAreaElement>) => form.setData('body', e.target.value)} />
                     </Field>
+                    <Files form={form} limits={limits.files} />
                 </CardContent>
-                <CardFooter><Button type="submit" className="tickets:max-sm:w-full" disabled={form.processing || disabled}>{t('Send reply')}</Button></CardFooter>
+                <CardFooter><Button type="submit" className="tickets:max-sm:w-full" disabled={form.processing || disabled || problem(form.data.files, limits.files) !== undefined}>{t('Send reply')}</Button></CardFooter>
             </Card>
         </form>
     );

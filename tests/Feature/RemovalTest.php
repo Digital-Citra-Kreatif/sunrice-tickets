@@ -1,0 +1,124 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Storage;
+use Sunrice\Account\Events\Anonymized;
+use Sunrice\Account\Profiles\Actions\AnonymizeAccount;
+use Sunrice\Tickets\Attachment;
+use Sunrice\Tickets\Conversation;
+use Sunrice\Tickets\Message;
+use Sunrice\Tickets\State;
+use Sunrice\Tickets\Ticket;
+use Workbench\App\Models\User;
+
+beforeEach(function () {
+    [$this->olga, $this->ana] = [user('Olga'), user('Ana')];
+    $this->bakery = workspaces()->create($this->olga, 'Bakery');
+    admit($this->ana, $this->bakery);
+    $this->own = ticket($this->ana, $this->bakery, 'secret-own', 'secret-own', [picture()]);
+    app(Conversation::class)->reply($this->olga, $this->own, 'secret-own of Olga');
+    note($this->own, 'secret-own note');
+    answer($this->own, 'Dear Ana, secret-own', [pdf()]);
+    $this->others = ticket($this->olga, $this->bakery, 'Of Olga', 'Of Olga', [picture()]);
+    $this->files = fn (): int => count(Storage::disk('local')->allFiles());
+});
+
+it('takes the texts and files out of the tickets of somebody who is removed, and closes them', function (Closure $remove, bool $stays) {
+    $rows = fn (): array => [Ticket::query()->count(), Message::query()->count()];
+    $before = $rows();
+    expect(($this->files)())->toBe(3);
+    $remove->call($this);
+
+    expect(json_encode([DB::table('support_tickets')->get(), DB::table('support_messages')->get()]))->not->toContain('secret-own')
+        ->and($rows())->toBe($before)->and(($this->files)())->toBe(1)->and(Attachment::query()->count())->toBe(1)
+        ->and([$this->own->refresh()->state, $this->own->subject, $this->own->opener_id === $this->ana->id])->toBe([State::Closed, null, true])
+        ->and([$this->others->refresh()->state, $this->others->subject])->toBe([State::Open, 'Of Olga'])
+        ->and(User::query()->whereKey($this->ana->id)->exists())->toBe($stays);
+})->with([
+    'anonymized' => [fn () => app(AnonymizeAccount::class)->handle($this->ana), true],
+    'anonymized while tickets are off' => [function () {
+        settings(['tickets' => false]);
+        app(AnonymizeAccount::class)->handle($this->ana);
+    }, true],
+    'deleted' => [fn () => $this->ana->delete(), false],
+]);
+
+it('takes only what they wrote as a customer out of the tickets of others', function () {
+    app(Conversation::class)->reply($this->olga, $this->own, 'By Olga');
+    app(Conversation::class)->forget($this->olga->id);
+    expect($this->own->refresh()->subject)->toBe('secret-own')->and($this->own->state)->toBe(State::Open)
+        ->and($this->own->messages()->where('author_id', $this->olga->id)->whereNotNull('body')->count())->toBe(0)
+        ->and($this->own->messages()->whereNotNull('body')->count())->toBe(3)
+        ->and($this->others->refresh()->subject)->toBeNull();
+});
+
+it('keeps the answers and notes of a colleague who goes: they are of the company', function () {
+    colleague()->delete();
+    expect($this->own->refresh()->messages()->whereNull('body')->count())->toBe(0)->and($this->own->subject)->toBe('secret-own')->and(($this->files)())->toBe(3);
+});
+
+it('removes nothing when the account stays after all', function () {
+    Event::listen(Anonymized::class, fn () => throw new RuntimeException('Not this one.'));
+    expect(fn () => app(AnonymizeAccount::class)->handle($this->ana))->toThrow(RuntimeException::class);
+    expect($this->own->refresh()->subject)->toBe('secret-own')->and($this->own->state)->toBe(State::Answered)
+        ->and($this->own->messages()->whereNull('body')->count())->toBe(0)->and([Attachment::query()->count(), ($this->files)()])->toBe([3, 3]);
+});
+
+it('leaves somebody who is only put away', function () {
+    $away = new class extends User
+    {
+        use SoftDeletes;
+
+        protected $table = 'users';
+
+        public function getDeletedAtColumn(): string
+        {
+            return 'updated_at';
+        }
+    };
+    $ana = $away->newQueryWithoutScopes()->findOrFail($this->ana->id);
+    $ana->delete();
+    expect($ana->exists)->toBeTrue()->and($this->own->refresh()->subject)->toBe('secret-own');
+});
+
+it('stays closed and empty, whoever tries', function () {
+    app(Conversation::class)->forget($this->ana->id);
+    $rina = staff('Rina', 'tickets.view', 'tickets.answer');
+    $url = "/admin/tickets/{$this->own->id}";
+    $seen = $this->own->messages()->max('id');
+    $gone = 'What was in this ticket is removed, so nothing can be added.';
+    desk($rina)->post("{$url}/answer", ['body' => 'secret-own', 'seen' => $seen, 'files' => [picture()]])->assertSessionHasErrors(['body' => $gone]);
+    desk($rina)->post("{$url}/note", ['note' => 'secret-own'])->assertSessionHasErrors();
+    customer($this->olga)->post("/app/tickets/{$this->own->id}/reply", ['body' => 'secret-own'])->assertSessionHasErrors('body');
+    expect($this->own->messages()->whereNotNull('body')->count())->toBe(0)->and(($this->files)())->toBe(1);
+
+    $page = props(desk($rina)->get($url));
+    expect([$page['removed'], $page['ticket']['subject'], array_filter(array_column($page['messages'], 'body')), array_merge(...array_column($page['messages'], 'files'))])->toBe([true, null, [], []]);
+    expect(props(customer($this->olga)->get("/app/tickets/{$this->own->id}"))['ticket']['takesReplies'])->toBeFalse();
+});
+
+it('tries again what the disk kept, also while tickets are off', function () {
+    $path = Attachment::query()->orderBy('id')->first()->path;
+    $disk = Storage::disk('local');
+    $broken = Mockery::mock($disk)->makePartial();
+    $broken->shouldReceive('delete')->andReturn(false);
+    Storage::set('local', $broken);
+    app(Conversation::class)->forget($this->ana->id);
+    expect([Attachment::query()->count(), $disk->exists($path)])->toBe([3, true]); // It still knows of them.
+
+    Storage::set('local', $disk);
+    settings(['tickets' => false]);
+    $this->artisan('tickets:tick')->assertSuccessful()->run();
+    expect([Attachment::query()->count(), $disk->exists($path)])->toBe([1, false]);
+});
+
+it('does no harm the second time', function () {
+    app(Conversation::class)->forget($this->ana->id);
+    $was = [DB::table('support_tickets')->get(), DB::table('support_messages')->get(), DB::table('support_files')->get()];
+    app(Conversation::class)->forget($this->ana->id);
+    expect([DB::table('support_tickets')->get(), DB::table('support_messages')->get(), DB::table('support_files')->get()])->toEqual($was);
+});

@@ -51,11 +51,17 @@ final class Ticket extends Model
         return $this->forceFill(['state' => $state, 'turned_at' => now(), 'warned_at' => null]);
     }
 
+    /** Whether who opened it is gone, and the texts with them. It is closed for good. */
+    public function isRemoved(): bool
+    {
+        return $this->subject === null;
+    }
+
     /** Whether a customer can write in it. A closed one opens again with that, until some days after it was closed. */
     public function takesReplies(): bool
     {
         $days = app(TicketSettings::class)->reopenDays;
 
-        return $this->state !== State::Closed || ($days > 0 && $this->turned_at->addDays($days)->isFuture());
+        return ! $this->isRemoved() && ($this->state !== State::Closed || ($days > 0 && $this->turned_at->addDays($days)->isFuture()));
     }
 }
