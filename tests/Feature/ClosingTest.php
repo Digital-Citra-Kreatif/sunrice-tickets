@@ -17,6 +17,7 @@ use Sunrice\Tickets\Ticket;
 beforeEach(function () {
     $this->travelTo('2026-03-02 09:30:00');
     $this->ana = user('Ana');
+    colleague(); // Before any savepoint: what permissions there are is kept in memory, also when they are rolled back.
     $this->ticket = ticket($this->ana);
     $this->tick = fn () => $this->artisan('tickets:tick')->assertSuccessful()->run();
     /** How many mails that it closes went out until now. */

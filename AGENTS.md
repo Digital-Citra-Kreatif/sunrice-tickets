@@ -38,8 +38,6 @@ This repository becomes public. Never name clients, private repositories, live s
 - Never read or print an app's `.env`.
 - Do not publish or create repositories unless the owner asks.
 
-Until `sunrice/saas` 0.4.1 is released, `composer.json` takes its `dev-main`. For 0.1.0 of this package: remove `repositories`, and require `^0.4.1`.
-
 ## Indonesian
 
 Write what a good Indonesian bank app or hosting panel would say on that screen, not a translation: read what the text does, put the English away, and change the order or drop what the screen says already. Friendly, professional and short. The result comes first, "Anda" only where it is needed, a button is one to three words with the verb first. No slang, no official language.
