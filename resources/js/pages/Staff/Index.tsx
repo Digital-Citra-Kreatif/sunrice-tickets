@@ -24,7 +24,7 @@ export default function StaffIndex({ url, query, tickets, waiting, categories }:
         const itself = next.search === '' ? 'open' : 'all';
         router.get(address(url, { ...next, state: next.state === itself ? null : next.state }), {}, { preserveState: true, replace: true });
     };
-    const any = 'any';
+    const any = ' any'; // No category begins with a space, so none can be this.
     const choices: { label: string; name: 'state' | keyof Filters; all: string | null; options: [string, string][] }[] = [
         { label: t('State'), name: 'state', all: null, options: [['open', t('To answer')], ['answered', t('Waiting for the customer')], ['closed', t('Closed')], ['all', t('All tickets')]] },
         { label: t('Handled by'), name: 'who', all: t('Any colleague'), options: [['me', t('My tickets')], ['nobody', t('Not taken yet')]] },

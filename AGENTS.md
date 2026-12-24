@@ -15,7 +15,7 @@ This repository becomes public. Never name clients, private repositories, live s
 - `CustomerTickets` is the rule. Every page, file, write and mail of customers finds a ticket through it, each time again. Nothing about access is kept in a session, and nothing waits for an event.
 - What is missing, forbidden, switched off or of another workspace answers the same 404. Never a 403: Sunrice Admin keeps the address of those.
 - `Conversation` is the only class that writes tickets, messages and files. It locks the person, then the workspace, then the ticket, and reads nothing before the first two.
-- Everything of staff is in `src/Staff`, and nothing of customers uses it. `StaffTickets` finds any ticket and asks nobody: the routes have the permissions, `tickets.view` on each and `tickets.answer` on each that writes.
+- Everything of staff is in `src/Staff` and `StaffTicketsController`, and nothing of customers uses it. `StaffTickets` finds any ticket and asks nobody: the routes have the permissions, `tickets.view` on each and `tickets.answer` on each that writes.
 - An answer and closing take the id of the last message that was shown, and are refused when there is a newer one. A note has a field, a route and a box of its own.
 - `owner_id`, `opener_id`, `state`, `kind` and `author_id` never come from a request. `workspace_id` is looked up among those they belong to, and never changes.
 - What customers are sent is written out by hand: the columns, and the kinds of message by name (`Kind::forCustomers()`), never "not a note". No id of a message, no `updated_at`, no name of a colleague.
@@ -25,7 +25,7 @@ This repository becomes public. Never name clients, private repositories, live s
 - Files are read before the transaction, stored as its last step, and removed when it fails. A mail goes out after it.
 - A text of a customer is shown as text. An address in it is no link.
 - No mail has the subject or the text of a ticket. `Recipients` is the only one that says who gets it, in the job and again when it is sent: in a request of a customer nobody has a permission of staff.
-- Every text has a line in `lang/id.json`, with the same placeholders, unless Sunrice Admin or SaaS has it already with the same meaning.
+- Every text has a line in `lang/id.json`, with the same placeholders, unless Sunrice Admin or SaaS has it already with the same meaning. Two lines are Laravel's own, for the foot of a mail.
 
 ## How to work
 
