@@ -9,7 +9,7 @@ use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Scheduled every hour in multi-tenant. Two at once do no harm: each ticket is
+ * Scheduled every hour. Two at once do no harm: each ticket is
  * locked, and only then is asked whether it is time.
  *
  * @internal
@@ -26,7 +26,9 @@ final class TickCommand extends Command
     {
         $this->failed = 0; // One command can run more than once in a process.
         if (app(Tickets::READY) === true) {
-            rescue($conversation->dropFiles(...)); // What a removal left behind, also while tickets are off.
+            // What a removal left behind, also while tickets are off and in single tenant.
+            array_map(fn (int $person) => rescue(fn () => $conversation->forget($person)), rescue($conversation->leftBehind(...), []));
+            rescue($conversation->dropFiles(...));
         }
         if (! Tickets::areOn()) {
             $this->components->info('Tickets are off: there is nothing to do.');

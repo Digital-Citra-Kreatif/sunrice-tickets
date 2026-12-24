@@ -1,6 +1,6 @@
 import { t } from '@imajiner/admin-sdk';
 import { Badge, Card } from '@imajiner/admin-sdk/ui';
-import { FileText, LockKeyhole } from 'lucide-react';
+import { FileText, Headset, LockKeyhole } from 'lucide-react';
 import { time } from './ticket';
 
 /** A customer is never sent a note, nor an id: a gap between two would show that there is one. */
@@ -8,7 +8,11 @@ export interface Message { id?: number; side: 'customer' | 'staff' | 'note'; nam
 
 const colours = { customer: '', staff: 'tickets:bg-muted/60', note: 'tickets:bg-amber-500/10' };
 
-/** The oldest first. `files`: the address where the files are. `isNew`: what came in since the page was read. */
+/**
+ * What staff wrote says so, by the side: a customer can take any name, also that of the brand.
+ *
+ * The oldest first. `files`: the address where the files are. `isNew`: what came in since the page was read.
+ */
 export function Conversation({ messages, files, isNew = () => false }: { messages: Message[]; files: string; isNew?: (message: Message) => boolean }) {
     return (
         <Card className="tickets:gap-0 tickets:overflow-hidden tickets:py-0">
@@ -18,6 +22,7 @@ export function Conversation({ messages, files, isNew = () => false }: { message
                         <div className="tickets:flex tickets:flex-wrap tickets:items-baseline tickets:justify-between tickets:gap-x-3 tickets:gap-y-1 tickets:text-sm">
                             <span className="tickets:flex tickets:min-w-0 tickets:flex-wrap tickets:items-center tickets:gap-x-2 tickets:gap-y-1">
                                 <span className="tickets:font-medium tickets:[overflow-wrap:anywhere]">{message.name}</span>
+                                {message.side === 'staff' && <Badge variant="outline"><Headset aria-hidden="true" />{t('Our team')}</Badge>}
                                 {message.side === 'note' && <Badge variant="warning"><LockKeyhole aria-hidden="true" />{t('Internal note')}</Badge>}
                                 {isNew(message) && <Badge>{t('New')}</Badge>}
                             </span>

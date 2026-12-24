@@ -2,12 +2,16 @@
 
 declare(strict_types=1);
 
+use Illuminate\Cache\ArrayStore;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\ChannelManager;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
+use Sunrice\Admin\Panel;
+use Sunrice\Admin\Panels;
 use Sunrice\Admin\Security\AccountGuard;
 use Sunrice\Tickets\Conversation;
 use Sunrice\Tickets\CustomerTickets;
@@ -31,7 +35,7 @@ beforeEach(function () {
     $this->row = admit($this->ana, $this->bakery);
     $this->open = fn (): Ticket => app(Conversation::class)->open($this->ana, ['workspace_id' => $this->bakery->id, 'category' => 'secret-category', 'subject' => 'secret-subject', 'body' => 'secret-body', 'files' => [picture()]]);
     $this->ticket = ($this->open)();
-    $this->say = fn ($who, string $body = 'secret-reply') => app(Conversation::class)->reply($who, $this->ticket, $body);
+    $this->say = fn ($who, string $body = 'secret-reply') => app(Conversation::class)->reply($who, $this->ticket->id, $body);
     $this->give = fn ($to) => app(Conversation::class)->arrange($this->sara, $this->ticket, ['assignee_id' => $to?->id]);
     /** @return list<Email> what went out since the last time it was asked */
     $this->mails = fn (): array => tap(array_map(fn ($sent) => $sent->getOriginalMessage(), Mail::mailer('array')->getSymfonyTransport()->messages()->all()), fn () => Mail::mailer('array')->getSymfonyTransport()->flush());
@@ -166,7 +170,7 @@ it('notices when a mail goes to somebody else', function (Closure $fault, string
 it('is asked again when it is sent: a queue can be hours behind', function () {
     answer($this->ticket);
     ($this->give)($this->rina);
-    $mail = fn (Occasion $occasion): TicketMail => new TicketMail($occasion, $this->ticket);
+    $mail = fn (Occasion $occasion): TicketMail => new TicketMail($occasion, $this->ticket, 1);
     $this->ticket->forceFill(['warned_at' => now()])->save();
     expect([$mail(Occasion::Answered)->shouldSend($this->ana), $mail(Occasion::Closing)->shouldSend($this->ana), $mail(Occasion::Assigned)->shouldSend($this->rina), $mail(Occasion::Answered)->shouldSend($this->olga), $mail(Occasion::Opened)->shouldSend(Notification::route('mail', 'help@example.com'))])
         ->toBe([true, true, true, false, false]);
@@ -263,4 +267,129 @@ it('never makes a message fail: whoever reads an error sends it again', function
     Queue::shouldReceive('connection')->andThrow(new RuntimeException('No queue.'));
     ($this->say)($this->ana, 'Twice?');
     expect($this->ticket->messages()->where('body', 'Twice?')->count())->toBe(1);
+});
+
+/** From now the mails wait for a worker. This runs it: what is due by now. */
+function slowQueue(): Closure
+{
+    Queue::fake([TellAbout::class]);
+    $done = [];
+
+    return function () use (&$done): void {
+        foreach (Queue::pushed(TellAbout::class) as $at => $job) {
+            if (! isset($done[$at]) && ($job->delay === null || now()->greaterThanOrEqualTo($job->delay))) {
+                $done[$at] = true;
+                inTheOffice();
+                app()->call([$job, 'handle']);
+            }
+        }
+    };
+}
+
+it('sends staff one in ten minutes for a ticket, however often it is closed and opened again', function (string $cache) {
+    Cache::extend('text', fn () => Cache::repository(new class extends ArrayStore
+    {
+        /** As Redis does: a number comes back as text. */
+        public function get($key): mixed
+        {
+            return is_int($value = parent::get($key)) ? (string) $value : $value;
+        }
+    }));
+    config(['cache.stores.text' => ['driver' => 'text'], 'cache.default' => $cache]);
+    $work = slowQueue();
+    $sent = [];
+    foreach (range(0, 24) as $minute) {
+        app(Conversation::class)->close($this->ana, $this->ticket);
+        ($this->say)($this->ana);
+        $work();
+        $sent[] = count(($this->to)());
+        $this->travel(1)->minutes();
+    }
+    expect($sent[0])->toBe(1)->and(array_keys(array_filter($sent)))->toBe([0, 10, 20])->and(array_sum($sent))->toBe(3);
+    $this->travel(10)->minutes();
+    $work();
+    expect(($this->to)())->toBe(['help']); // The last reply isn't lost: it only waited.
+
+    answer($this->ticket);
+    $this->travel(10)->minutes();
+    ($this->say)($this->ana);
+    $work();
+    expect(($this->to)())->toContain('secret-colleague'); // And after a while it is at once again.
+})->with(['a cache that keeps numbers' => 'array', 'a cache that gives them back as text' => 'text']);
+
+it('has one mail of what happened twice before a slow queue came to it', function () {
+    $work = slowQueue();
+    array_map($this->give, [$this->rina, $this->sara, $this->rina]);
+    $work();
+    expect(($this->to)())->toBe(['rina']);
+
+    answer($this->ticket);
+    ($this->say)($this->ana);
+    answer($this->ticket);
+    $work();
+    expect(($this->to)())->toBe(['ana']);
+});
+
+it('asks once more when the mail itself waited', function () {
+    answer($this->ticket);
+    $mail = fn (): TicketMail => new TicketMail(Occasion::Answered, $this->ticket, (new TellAbout(Occasion::Answered, $this->ticket->id))->number);
+    [$first, $second] = [$mail(), $mail()];
+    expect([$first->shouldSend($this->ana), $second->shouldSend($this->ana)])->toBe([false, true]);
+});
+
+it('keeps the mail that waits when a newer one can\'t be queued', function () {
+    $work = slowQueue();
+    answer($this->ticket);
+    ($this->say)($this->ana);
+    $queue = Queue::getFacadeRoot();
+    Queue::shouldReceive('connection')->andThrow(new RuntimeException('No queue.'));
+    answer($this->ticket);
+    Queue::swap($queue);
+    $work();
+    expect(($this->to)())->toBe(['ana']);
+});
+
+/** @return list<string> who signs each mail that went out since */
+function signed(): array
+{
+    return array_map(fn (Email $mail): string => preg_match('/^Regards,\s+(.+)$/m', (string) $mail->getTextBody(), $name) === 1 ? trim($name[1]) : '', (test()->mails)());
+}
+
+it('is signed with the name of the panel of who gets it, whatever panel it is caused in', function (string $panel) {
+    [$office, $brand] = ['Admin', 'Acme'];
+    expect([Panels::default()->mailBrand()->name, Panels::get('customer')->mailBrand()->name])->toBe([$office, $brand]);
+    $signed = [];
+    foreach (occasions() as [$happened, $occasion, $to]) {
+        if ($to !== [] && ! isset($signed[$occasion->value])) {
+            $happened->call($this);
+            ($this->mails)();
+            Panels::run($panel, fn () => dispatch(new TellAbout($occasion, $this->ticket->id))); // On the sync queue it is a job like any other: packed, with its own panel.
+            $signed[$occasion->value] = signed();
+        }
+    }
+    expect($signed)->toBe(['opened' => [$office], 'replied' => [$office], 'assigned' => [$office], 'answered' => [$brand], 'closing' => [$brand]]);
+
+    // Also when it isn't made in a job.
+    $made = array_map(fn (Occasion $occasion): string => Panels::run($panel, fn (): string => (string) (new TicketMail($occasion, $this->ticket, 1))->toMail()->salutation), Occasion::cases());
+    expect($made)->toBe(["Regards,  \n{$office}", "Regards,  \n{$office}", "Regards,  \n{$office}", "Regards,  \n{$brand}", "Regards,  \n{$brand}"]);
+})->with(['that of customers' => ['customer'], 'that of staff' => [Panel::DEFAULT]]);
+
+it('is signed so when a customer, a colleague or the schedule does it', function () {
+    $page = "/tickets/{$this->ticket->id}";
+    $seen = fn (): int => (int) $this->ticket->messages()->max('id');
+    customer($this->ana)->post('/app/tickets', ['workspace_id' => null, 'category' => 'secret-category', 'subject' => 'x', 'body' => 'x'])->assertSessionHasNoErrors();
+    expect(signed())->toBe(['Admin']);
+    inTheOffice();
+    desk($this->sara)->patch("/admin{$page}", ['assignee_id' => $this->rina->id])->assertSessionHasNoErrors();
+    expect(signed())->toBe(['Admin']);
+    desk($this->rina)->post("/admin{$page}/answer", ['body' => 'x', 'seen' => $seen()])->assertSessionHasNoErrors();
+    expect(signed())->toBe(['Acme']);
+    customer($this->ana)->post("/app{$page}/reply", ['body' => 'x'])->assertSessionHasNoErrors();
+    expect(signed())->toBe(['Admin']);
+    inTheOffice();
+    desk($this->rina)->post("/admin{$page}/answer", ['body' => 'x', 'seen' => $seen()])->assertSessionHasNoErrors();
+    signed();
+    $this->travel(5)->days();
+    $this->artisan('tickets:tick')->assertSuccessful()->run();
+    expect(signed())->toBe(['Acme']);
 });

@@ -25,9 +25,6 @@ function indonesian(string $directory): array
     return json_decode((string) file_get_contents("{$directory}/lang/id.json"), true, flags: JSON_THROW_ON_ERROR);
 }
 
-/** Two that Laravel's own mail says around ours. It has no Indonesian, and neither has a package below this one. */
-const LARAVELS = ["If you're having trouble clicking the \":actionText\" button, copy and paste the URL below\ninto your web browser:", 'All rights reserved.'];
-
 beforeEach(function () {
     $this->ours = indonesian(__DIR__.'/../..');
     $this->theirs = [...indonesian(__DIR__.'/../../vendor/sunrice/admin'), ...indonesian(__DIR__.'/../../vendor/sunrice/saas')];
@@ -37,7 +34,7 @@ it('says everything in Indonesian too, with the same values in it', function () 
     $all = [...$this->theirs, ...$this->ours];
     expect(count(saidTexts()))->toBeGreaterThan(40)
         ->and(array_values(array_filter(saidTexts(), fn (string $text): bool => ! isset($all[$text]))))->toBe([])
-        ->and(array_values(array_diff(array_keys($this->ours), saidTexts(), LARAVELS)))->toBe([]);
+        ->and(array_values(array_diff(array_keys($this->ours), saidTexts())))->toBe([]);
 
     $values = function (string $text): array {
         preg_match_all('/:[a-zA-Z]+/', $text, $names);
@@ -51,5 +48,5 @@ it('says everything in Indonesian too, with the same values in it', function () 
 });
 
 it('gives no text of the panels another meaning: all packages share one list of words', function () {
-    expect(array_keys(array_diff_assoc(array_diff_key(array_intersect_key($this->ours, $this->theirs), array_flip(LARAVELS)), $this->theirs)))->toBe([]);
+    expect(array_keys(array_diff_assoc(array_intersect_key($this->ours, $this->theirs), $this->theirs)))->toBe([]);
 });

@@ -61,6 +61,12 @@ final class TicketFiles extends PrivateFiles
         return self::store("support/{$ticket}", $bytes, $kind);
     }
 
+    /** Of a ticket whose texts were removed: whatever is in its folder. */
+    public static function removeAll(int $ticket): void
+    {
+        rescue(fn () => Storage::disk(config()->string(self::diskSetting()))->deleteDirectory("support/{$ticket}"));
+    }
+
     /** Whether it is really gone. A disk that doesn't answer says nothing by itself. */
     public static function remove(string $path): bool
     {

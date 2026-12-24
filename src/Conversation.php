@@ -8,6 +8,9 @@ use Closure;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder as Query;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
@@ -15,7 +18,9 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
+use SensitiveParameter;
 use Sunrice\Admin\Activity\ActivityLog;
+use Sunrice\Admin\Panel;
 use Sunrice\Saas\Facades\Saas;
 use Sunrice\Saas\Workspaces\Workspace;
 use Sunrice\Tickets\Mail\Occasion;
@@ -34,6 +39,9 @@ use Throwable;
  * Files are read before the transaction, which is slow, and stored as its last
  * step. Mails go out after it.
  *
+ * No text of a ticket is in the error log: not in a query, and not as what a
+ * function was called with.
+ *
  * @internal
  */
 final class Conversation
@@ -51,8 +59,8 @@ final class Conversation
     /** Minutes in which another answer is part of the same news. */
     private const SAME_NEWS = 60;
 
-    /** Control characters except the end of a line and a tab, and those that turn the text around. */
-    private const HIDDEN = '~(?![\n\t])\p{Cc}|[\x{202A}-\x{202E}\x{2066}-\x{2069}]~u';
+    /** In the cache: since when the command misses somebody, by their id. */
+    private const MISSING = 'sunrice-ticket-people:missing';
 
     public function __construct(private readonly CustomerTickets $tickets, private readonly StaffTickets $all, private readonly ActivityLog $log) {}
 
@@ -101,11 +109,12 @@ final class Conversation
     }
 
     /** It is staff's turn after it. Who waits already, waits since then. */
-    public function reply(Model&Authenticatable $author, Ticket $ticket, mixed $body, mixed $files = null): void
+    public function reply(Model&Authenticatable $author, int $ticket, #[SensitiveParameter] mixed $body, mixed $files = null): Ticket
     {
         $body = self::typed('body', $body);
         $files = TicketFiles::sent($files);
         self::count($author, 'messages', self::MESSAGES_AN_HOUR, __('You sent many messages just now. Try again in an hour.'));
+        $ticket = $this->tickets->find($author, $ticket); // Counted first: nobody tries many numbers for free.
         $files = self::read($author, $files);
 
         $turned = $this->change($author, $ticket, function (Ticket $ticket, Closure $keep) use ($author, $body): bool {
@@ -118,6 +127,8 @@ final class Conversation
             return $turned;
         }, $files);
         $turned && self::tell(Occasion::Replied, $ticket); // Ten messages in one turn are one mail.
+
+        return $ticket;
     }
 
     /** One that is closed already stays as it is, with its days to reopen. */
@@ -135,7 +146,7 @@ final class Conversation
      *
      * @param  mixed  $seen  the id of the last message on the page they answer from. When there is a newer one nothing is sent
      */
-    public function answer(Model&Authenticatable $staff, Ticket $ticket, mixed $body, mixed $seen, mixed $files = null): void
+    public function answer(Model&Authenticatable $staff, Ticket $ticket, #[SensitiveParameter] mixed $body, mixed $seen, mixed $files = null): void
     {
         $body = self::typed('body', $body);
         $files = TicketFiles::read(TicketFiles::sent($files));
@@ -158,7 +169,7 @@ final class Conversation
     }
 
     /** Between staff. Nothing else of the ticket changes. */
-    public function note(Model&Authenticatable $staff, Ticket $ticket, mixed $note): void
+    public function note(Model&Authenticatable $staff, Ticket $ticket, #[SensitiveParameter] mixed $note): void
     {
         $note = self::typed('note', $note);
         $this->manage('wrote a note on', $ticket, function (Ticket $ticket) use ($staff, $note): array {
@@ -244,6 +255,8 @@ final class Conversation
      * What somebody has a right to: of the tickets they opened every text and
      * file goes, also those of staff, who write names too. Of others' only what
      * they wrote as a customer. The rows stay, and what was running closes.
+     * Nothing is written in those tickets after it, so their folders go whole:
+     * also a file without a row, of a process that died while it saved.
      */
     public function forget(int $person): void
     {
@@ -257,8 +270,45 @@ final class Conversation
             }
             Message::query()->whereIn('ticket_id', $own->modelKeys())->update(['body' => null]);
             Message::query()->where('author_id', $person)->where('kind', Kind::Customer)->update(['body' => null]);
-            DB::afterCommit(fn () => rescue($this->dropFiles(...)));
+            DB::afterCommit(function () use ($own): void {
+                array_map(TicketFiles::removeAll(...), $own->modelKeys());
+                rescue($this->dropFiles(...));
+            });
         }, 3);
+    }
+
+    /**
+     * Whose texts are still there and who aren't themselves: the removal
+     * failed, or somebody was deleted with a query, which tells nobody. Who is
+     * only put away still exists.
+     *
+     * Emptying can't be undone, and rows are also missing for a moment while a
+     * backup is put back. So it is only who was missing in every run for a day,
+     * and nobody while there are no people at all. A cache that forgot since
+     * when starts the day again.
+     *
+     * @return list<int>
+     */
+    public function leftBehind(): array
+    {
+        $person = new (app(Panel::class)->getUserModel());
+        if (! $person->newQueryWithoutScopes()->exists()) {
+            return [];
+        }
+        $gone = fn (string $column) => fn (Query $people) => $people->from($person->getTable())->whereColumn($person->getQualifiedKeyName(), $column);
+        $missing = [
+            ...Ticket::query()->whereNotNull('subject')->whereNotExists($gone('support_tickets.opener_id'))->distinct()->get(['opener_id'])->map(fn (Ticket $ticket): int => $ticket->opener_id),
+            ...Message::query()->where('kind', Kind::Customer)->whereNotNull('body')->whereNotExists($gone('support_messages.author_id'))->distinct()->get(['author_id'])->map(fn (Message $message): int => $message->author_id),
+        ];
+        $known = Cache::get(self::MISSING);
+        $since = [];
+        foreach ($missing as $id) {
+            $first = is_array($known) ? $known[$id] ?? null : null;
+            $since[$id] = is_numeric($first) ? (int) $first : now()->getTimestamp();
+        }
+        Cache::put(self::MISSING, $since, now()->addDays(2)); // Who is back isn't in it any more.
+
+        return array_keys(array_filter($since, fn (int $first): bool => $first <= now()->subDay()->getTimestamp()));
     }
 
     /** The files of messages that were removed. Not in the transaction: that can still be undone. What the disk keeps, the command tries again. */
@@ -333,7 +383,8 @@ final class Conversation
             }, 3);
         } catch (Throwable $e) {
             $undo();
-            throw $e;
+            // What the database says has the whole query in it, with the text of the message, and would go to the error log.
+            throw $e instanceof QueryException ? new RuntimeException("The database refused it, with code {$e->getCode()}. The query isn't here, since it has what somebody wrote.") : $e;
         }
     }
 
@@ -344,7 +395,13 @@ final class Conversation
     private static function tell(Occasion $occasion, Ticket $ticket): bool
     {
         return rescue(function () use ($occasion, $ticket): bool {
-            dispatch(new TellAbout($occasion, $ticket->id));
+            $mail = new TellAbout($occasion, $ticket->id);
+            try {
+                dispatch($mail);
+            } catch (Throwable $e) {
+                $mail->takeBack();
+                throw $e;
+            }
 
             return true;
         }, false);
@@ -386,7 +443,7 @@ final class Conversation
         return $workspace === null ? null : Workspace::query()->whereKey($workspace)->lockForUpdate()->first();
     }
 
-    private static function add(Ticket $ticket, Model $author, string $body, Kind $kind = Kind::Customer): Message
+    private static function add(Ticket $ticket, Model $author, #[SensitiveParameter] string $body, Kind $kind = Kind::Customer): Message
     {
         return $ticket->messages()->forceCreate(['author_id' => $author->getKey(), 'kind' => $kind, 'body' => $body]);
     }
@@ -423,10 +480,12 @@ final class Conversation
         return "sunrice-{$what}:".People::id($person);
     }
 
-    /** As it was typed, without what can't be seen and turns it into something else. Null when it isn't a text. */
+    /** As it was typed, without what can't be seen and turns it into something else. Null when it isn't a text, or one that nobody sees. */
     private static function text(mixed $typed): ?string
     {
-        return is_string($typed) ? Str::trim((string) preg_replace(self::HIDDEN, '', str_replace(["\r\n", "\r"], "\n", mb_scrub($typed, 'UTF-8')))) : null;
+        $text = is_string($typed) ? Str::trim(Unseen::clean(str_replace(["\r\n", "\r"], "\n", mb_scrub($typed, 'UTF-8')))) : '';
+
+        return Unseen::isAll($text) ? null : $text;
     }
 
     private static function line(mixed $typed): ?string

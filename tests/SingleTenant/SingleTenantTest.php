@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Role;
 use Sunrice\Tickets\CustomerTickets;
 use Sunrice\Tickets\Kind;
@@ -37,4 +39,16 @@ it('still removes what somebody wrote before it was single tenant', function () 
     $ticket->messages()->forceCreate(['author_id' => $ana->id, 'kind' => Kind::Customer, 'body' => 'It stops.']);
     $ana->delete();
     expect([$ticket->refresh()->subject, $ticket->messages()->sole()->body])->toBe([null, null]);
+});
+
+it('has the command in the schedule, for files that the disk kept', function () {
+    expect(array_filter(app(Schedule::class)->events(), fn ($event): bool => str_contains((string) $event->command, 'tickets:tick')))->toHaveCount(1);
+    $ana = user('Ana');
+    $ticket = (new Ticket)->turn(State::Open)->forceFill(['opener_id' => $ana->id, 'locale' => 'en', 'subject' => 'Export fails']);
+    $ticket->save();
+    $message = $ticket->messages()->forceCreate(['author_id' => $ana->id, 'kind' => Kind::Customer, 'body' => null]);
+    Storage::disk('local')->put($path = "support/{$ticket->id}/x.jpg", 'x');
+    $message->files()->forceCreate(['path' => $path, 'kind' => 'jpg', 'bytes' => 1]);
+    $this->artisan('tickets:tick')->assertSuccessful()->run();
+    expect(Storage::disk('local')->exists($path))->toBeFalse();
 });

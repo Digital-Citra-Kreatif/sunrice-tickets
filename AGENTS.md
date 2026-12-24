@@ -25,7 +25,7 @@ This repository becomes public. Never name clients, private repositories, live s
 - Files are read before the transaction, stored as its last step, and removed when it fails. A mail goes out after it.
 - A text of a customer is shown as text. An address in it is no link.
 - No mail has the subject or the text of a ticket. `Recipients` is the only one that says who gets it, in the job and again when it is sent: in a request of a customer nobody has a permission of staff.
-- Every text has a line in `lang/id.json`, with the same placeholders, unless Sunrice Admin or SaaS has it already with the same meaning. Two lines are Laravel's own, for the foot of a mail.
+- Every text has a line in `lang/id.json`, with the same placeholders, unless Sunrice Admin or SaaS has it already with the same meaning.
 
 ## How to work
 

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -123,7 +124,7 @@ describe('when the message fails', function () {
         }],
         'somebody who was removed meanwhile' => [function () {
             workspaces()->remove($this->olga, $this->bakery, $this->row->id);
-            expect(fn () => app(Conversation::class)->reply($this->ana, $this->ticket, 'x', [picture()]))->toThrow(Exception::class);
+            expect(fn () => app(Conversation::class)->reply($this->ana, $this->ticket->id, 'x', [picture()]))->toThrow(Exception::class);
         }],
         'an answer from an old page' => [function () {
             desk(staff('Rina', 'tickets.view', 'tickets.answer'))->post("/admin/tickets/{$this->ticket->id}/answer", ['body' => 'x', 'seen' => 0, 'files' => [picture()]])->assertSessionHasErrors('seen');
@@ -134,13 +135,13 @@ describe('when the message fails', function () {
                 $stored = count(($this->stored)());
                 $stored < 2 || throw new RuntimeException('Gone.');
             });
-            expect(fn () => app(Conversation::class)->reply($this->ana, $this->ticket, 'x', [picture(), picture()]))->toThrow(RuntimeException::class, 'Gone.')
+            expect(fn () => app(Conversation::class)->reply($this->ana, $this->ticket->id, 'x', [picture(), picture()]))->toThrow(RuntimeException::class, 'Gone.')
                 ->and($stored)->toBe(2)->and(Message::query()->count())->toBe(1);
             Attachment::flushEventListeners();
         }],
         'a public disk' => [function () {
             config(['sunrice-tickets.files.disk' => 'public', 'filesystems.disks.public.visibility' => 'public']);
-            expect(fn () => app(Conversation::class)->reply($this->ana, $this->ticket, 'x', [picture()]))->toThrow(LogicException::class)
+            expect(fn () => app(Conversation::class)->reply($this->ana, $this->ticket->id, 'x', [picture()]))->toThrow(LogicException::class)
                 ->and(Message::query()->count())->toBe(1);
         }],
     ]);
@@ -207,4 +208,35 @@ it('tells the page what the server really takes', function () {
         ->and(TicketFiles::limits()['kilobytes'])->toBeLessThanOrEqual(5120)->toBeLessThanOrEqual((int) (UploadedFile::getMaxFilesize() / 1024));
     config(['sunrice-tickets.files.max_kilobytes' => 100]);
     expect(TicketFiles::limits()['kilobytes'])->toBe(100);
+});
+
+it('says nothing of a text or a file when the database refuses it: that goes to the error log', function (Closure $write) {
+    $ana = user('Ada');
+    $ticket = ticket($ana);
+    DB::beforeExecuting(function (string $sql, array $values): void {
+        str_starts_with($sql, 'insert into') && str_contains($sql, 'support_messages') && throw new QueryException('main', $sql, $values, new PDOException('Wrong value: secret-body'));
+    });
+    try {
+        $write($ana, $ticket);
+        $this->fail('It was written.');
+    } catch (RuntimeException $e) {
+        // The helpers of the tests are called with it too.
+        expect((string) preg_replace('/^.*: (?:ticket|answer|note)\(.*$/m', '', (string) $e))->not->toContain('secret-')->and($e->getPrevious())->toBeNull()->and($e->getMessage())->toContain('The database refused it');
+    }
+    expect(Storage::disk('local')->allFiles())->toBe([]);
+})->with([
+    'a ticket' => [fn ($ana) => ticket($ana, null, 'secret-subject', 'secret-body', [picture()])],
+    'a reply' => [fn ($ana, $ticket) => app(Conversation::class)->reply($ana, $ticket->id, 'secret-body')],
+    'an answer' => [fn ($ana, $ticket) => answer($ticket, 'secret-body')],
+    'a note' => [fn ($ana, $ticket) => note($ticket, 'secret-body')],
+]);
+
+it('refuses a line of sixteen million points at once: it is a small file and a lot of work', function () {
+    $part = fn (string $type, string $data): string => pack('N', strlen($data)).$type.$data.pack('N', crc32($type.$data));
+    $line = UploadedFile::fake()->createWithContent('line.png', "\x89PNG\r\n\x1a\n".$part('IHDR', pack('NNC5', 1, 16_000_000, 1, 0, 0, 0, 0)).$part('IDAT', (string) gzcompress(str_repeat("\0", 32_000_000), 1)).$part('IEND', ''));
+    $ana = user('Ada');
+    expect($line->getSize())->toBeLessThan(200_000);
+    $began = hrtime(true);
+    customer($ana)->post('/app/tickets', ['workspace_id' => null, 'subject' => 'x', 'body' => 'x', 'files' => [$line]])->assertSessionHasErrors('files.0');
+    expect((hrtime(true) - $began) / 1e9)->toBeLessThan(2)->and(Ticket::query()->where('opener_id', $ana->id)->count())->toBe(0);
 });

@@ -18,8 +18,9 @@ final class People
     public static function name(?Model $person): string
     {
         $name = $person?->getAttribute('name');
+        $name = is_string($name) ? Unseen::clean($name) : '';
 
-        return is_string($name) && trim($name) !== '' ? $name : __('Someone without a name');
+        return Unseen::isAll($name) ? __('Someone without a name') : $name;
     }
 
     public static function id(Model $person): int

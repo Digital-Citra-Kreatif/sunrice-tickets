@@ -32,6 +32,7 @@ final class TicketsStaffPlugin extends BasePlugin
 
     public function register(Panel $panel): void
     {
+        Tickets::loadWords();
         $panel->permissions(...StaffPermission::all());
         // Admin's "administrator" gets every permission there is. These wait until someone gives them.
         $panel->defaultRole('administrator', ['!tickets.*']);

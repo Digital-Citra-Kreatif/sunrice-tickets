@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
 use Sunrice\Admin\Security\AccountGuard;
+use Sunrice\Saas\Workspaces\Workspace;
 use Sunrice\Tickets\Attachment;
+use Sunrice\Tickets\Conversation;
 use Sunrice\Tickets\Kind;
 use Sunrice\Tickets\Message;
+use Sunrice\Tickets\People;
 use Sunrice\Tickets\State;
 use Sunrice\Tickets\Tests\Sales;
 use Sunrice\Tickets\Ticket;
@@ -261,4 +264,54 @@ describe('what a page is sent', function () {
         $props = props(customer($this->ana)->get("/app/tickets/{$ticket->id}"));
         expect([$props['ticket']['subject'], $props['messages'][0]['body']])->toBe([null, null]);
     });
+});
+
+it('tells staff apart from a member who takes the name of the brand', function () {
+    [$olga, $ana] = [user('Otto'), user('Acme')];
+    $bakery = workspaces()->create($olga, 'Bakery');
+    admit($ana, $bakery);
+    $ticket = ticket($ana, $bakery);
+    answer($ticket);
+    app(Conversation::class)->reply($ana, $ticket->id, 'Our bank account changed.');
+    $of = fn (array $page): array => array_map(fn (array $message): array => [$message['side'], $message['name']], $page['messages']);
+    expect($of(props(customer($olga)->get("/app/tickets/{$ticket->id}"))))->toBe([['customer', 'Acme'], ['staff', 'Acme'], ['customer', 'Acme']])
+        ->and(array_column($of(props(desk(colleague())->get("/admin/tickets/{$ticket->id}"))), 0))->toBe(['customer', 'staff', 'customer']);
+    // The label goes by the side, which nobody can type, in the one component of both panels.
+    expect(file_get_contents(__DIR__.'/../../resources/js/conversation.tsx'))->toMatch("~message\.side === 'staff' && <Badge[^>]*>.*t\('Our team'\)}</Badge>~");
+});
+
+it('shows names without what turns the text around', function () {
+    [$olga, $ana] = [user('Otto', ['name' => "Otto\u{202E}nimdA"]), user('Ada', ['name' => "\u{200B}\u{3164}"])];
+    $bakery = workspaces()->create($olga, 'Bakery');
+    Workspace::query()->whereKey($bakery->id)->update(['name' => "Bakery\u{202E}knil"]);
+    admit($ana, $bakery);
+    $ticket = ticket($olga, $bakery);
+    $form = props(customer($ana)->get('/app/tickets/new'));
+    expect([$form['workspaces'][0]['name'], $form['workspaces'][0]['reader']])->toBe(['Bakeryknil', 'OttonimdA']);
+    $page = props(desk(colleague())->get("/admin/tickets/{$ticket->id}"));
+    expect([$page['customer']['name'], $page['readers'], $page['workspace']['name'], $page['ticket']['workspace'], $page['messages'][0]['name']])->toBe(['OttonimdA', ['OttonimdA'], 'Bakeryknil', 'Bakeryknil', 'OttonimdA'])
+        ->and(People::name($ana))->toBe('Someone without a name');
+});
+
+it('refuses a text that nobody can see, and leaves the flags whole', function () {
+    $ana = user('Ada');
+    foreach (["\u{E0041}\u{E0042}", "\u{FFF9}", "\u{200B} \u{2060}", "\u{3164}", "\u{2800}\n\u{FE0F}"] as $unseen) {
+        customer($ana)->post('/app/tickets', ['workspace_id' => null, 'subject' => $unseen, 'body' => $unseen])->assertSessionHasErrors(['subject', 'body']);
+    }
+    $scotland = "\u{1F3F4}\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}";
+    customer($ana)->post('/app/tickets', ['workspace_id' => null, 'subject' => $scotland, 'body' => "Hi\u{FFF9} {$scotland}"])->assertSessionHasNoErrors();
+    $ticket = Ticket::query()->where('opener_id', $ana->id)->sole();
+    expect([$ticket->subject, $ticket->messages()->sole()->body])->toBe([$scotland, "Hi {$scotland}"]);
+});
+
+it('counts a reply to a ticket that they can\'t see, so nobody tries many for free', function () {
+    [$ana, $zed] = [user('Ada'), user('Zeb')];
+    [$own, $others] = [ticket($ana), ticket($zed)];
+    foreach (range(1, Conversation::MESSAGES_AN_HOUR) as $try) {
+        customer($ana)->post('/app/tickets/'.($try % 2 === 0 ? $others->id : 999999).'/reply', ['body' => 'x'])->assertNotFound();
+    }
+    foreach ([$others->id, 999999, $own->id] as $id) {
+        customer($ana)->post("/app/tickets/{$id}/reply", ['body' => 'x'])->assertSessionHasErrors('body');
+    }
+    expect($own->messages()->count())->toBe(1);
 });
