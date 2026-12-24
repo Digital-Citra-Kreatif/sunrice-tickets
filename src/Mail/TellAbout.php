@@ -51,6 +51,12 @@ final class TellAbout implements ShouldQueue
         Notification::send($people, new TicketMail($this->occasion, $ticket, $this->number));
     }
 
+    /** It couldn't be queued: one that waits already says it after all. */
+    public function takeBack(): void
+    {
+        Cache::forget(self::key($this->occasion->value, $this->ticket));
+    }
+
     /** Whether the same happened again since. A cache that forgot it says no: rather two mails than none. */
     public static function isOld(Occasion $occasion, int $ticket, int $number): bool
     {

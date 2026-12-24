@@ -323,3 +323,15 @@ it('asks once more when the mail itself waited', function () {
     [$first, $second] = [$mail(), $mail()];
     expect([$first->shouldSend($this->ana), $second->shouldSend($this->ana)])->toBe([false, true]);
 });
+
+it('keeps the mail that waits when a newer one can\'t be queued', function () {
+    $work = slowQueue();
+    answer($this->ticket);
+    ($this->say)($this->ana);
+    $queue = Queue::getFacadeRoot();
+    Queue::shouldReceive('connection')->andThrow(new RuntimeException('No queue.'));
+    answer($this->ticket);
+    Queue::swap($queue);
+    $work();
+    expect(($this->to)())->toBe(['ana']);
+});

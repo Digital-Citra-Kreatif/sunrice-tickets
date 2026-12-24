@@ -375,7 +375,13 @@ final class Conversation
     private static function tell(Occasion $occasion, Ticket $ticket): bool
     {
         return rescue(function () use ($occasion, $ticket): bool {
-            dispatch(new TellAbout($occasion, $ticket->id));
+            $mail = new TellAbout($occasion, $ticket->id);
+            try {
+                dispatch($mail);
+            } catch (Throwable $e) {
+                $mail->takeBack();
+                throw $e;
+            }
 
             return true;
         }, false);
