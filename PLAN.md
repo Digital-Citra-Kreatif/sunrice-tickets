@@ -84,7 +84,7 @@ The review below by somebody who built none of it, and its fixes. Then the READM
 - [x] All pages at 360 pixels, tablet and wide, light and dark, in both languages, with a long name, a long word, no tickets and many. Nothing is cut off and nothing scrolls sideways. All can be done with the keyboard.
 - [ ] The Indonesian texts are read aloud by somebody who speaks it, next to the voice guide.
 - [x] A new app gets it running with the README alone. That tells about `covered: ['tickets.*']` in `Isolation::panel()`, the scheduler, the queue and the disk.
-- [ ] One full run on SQLite and one on MariaDB on the final code, static analysis, and the frontend build.
+- [x] One full run on SQLite and one on MariaDB on the final code, static analysis, and the frontend build.
 
 ## Isolation
 

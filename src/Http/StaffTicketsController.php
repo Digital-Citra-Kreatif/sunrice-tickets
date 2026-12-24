@@ -28,6 +28,7 @@ use Sunrice\Tickets\Ticket;
 use Sunrice\Tickets\TicketFiles;
 use Sunrice\Tickets\TicketSettings;
 use Sunrice\Tickets\TicketsStaffPlugin;
+use Sunrice\Tickets\Unseen;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -83,7 +84,7 @@ final class StaffTicketsController
                 'at' => $message->created_at->toIso8601ZuluString(),
             ])->all(),
             'customer' => self::person($people[$found->opener_id] ?? null, $staff),
-            'workspace' => $workspace === null ? null : ['name' => $workspace->name, 'url' => self::link($staff, 'saas.workspaces', ['workspace' => $workspace->id])],
+            'workspace' => $workspace === null ? null : ['name' => Unseen::clean($workspace->name), 'url' => self::link($staff, 'saas.workspaces', ['workspace' => $workspace->id])],
             'owner' => $owner === $found->opener_id ? null : self::person($people[$owner ?? 0] ?? null, $staff),
             'plan' => Saas::for($people[$owner ?? 0] ?? null)->planName(),
             // Who gets to read an answer. Nobody: then there is none.
@@ -170,7 +171,7 @@ final class StaffTicketsController
         $people = People::find(array_map(fn (Ticket $ticket): int => $ticket->opener_id, $tickets));
         $workspaces = [];
         foreach (Workspace::query()->findMany(array_filter(array_map(fn (Ticket $ticket): ?int => $ticket->workspace_id, $tickets)), ['id', 'name']) as $workspace) {
-            $workspaces[$workspace->id] = $workspace->name;
+            $workspaces[$workspace->id] = Unseen::clean($workspace->name);
         }
 
         return array_values(array_map(fn (Ticket $ticket): array => [

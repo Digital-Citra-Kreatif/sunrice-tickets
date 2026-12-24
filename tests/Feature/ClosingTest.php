@@ -23,7 +23,7 @@ beforeEach(function () {
     /** How many mails that it closes went out until now. */
     $this->told = fn (): int => Notification::sent($this->ana, TicketMail::class, fn (TicketMail $mail): bool => str_contains((string) $mail->toMail()->subject, 'closes'))->count();
     $this->state = fn (): State => $this->ticket->refresh()->state;
-    $this->reply = fn () => app(Conversation::class)->reply($this->ana, $this->ticket, 'Still here.');
+    $this->reply = fn () => app(Conversation::class)->reply($this->ana, $this->ticket->id, 'Still here.');
 });
 
 /**

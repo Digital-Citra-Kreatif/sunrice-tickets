@@ -24,6 +24,7 @@ use Sunrice\Tickets\Ticket;
 use Sunrice\Tickets\TicketFiles;
 use Sunrice\Tickets\TicketsCustomerPlugin;
 use Sunrice\Tickets\TicketSettings;
+use Sunrice\Tickets\Unseen;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -59,7 +60,7 @@ final class CustomerTicketsController
             'url' => self::url('index'),
             // With who will read it besides them: the owner, unless that is who writes.
             'workspaces' => Workspace::query()->accessibleTo($user)->with('owner')->orderBy('name')->orderBy('id')->get()
-                ->map(fn (Workspace $workspace): array => ['id' => $workspace->id, 'name' => $workspace->name, 'reader' => $workspace->owner?->is($user) ? null : People::name($workspace->owner)])->all(),
+                ->map(fn (Workspace $workspace): array => ['id' => $workspace->id, 'name' => Unseen::clean($workspace->name), 'reader' => $workspace->owner?->is($user) ? null : People::name($workspace->owner)])->all(),
             'categories' => $settings->categories(),
             'intro' => $settings->intro,
             'limits' => ['subject' => Conversation::SUBJECT, 'body' => Conversation::BODY, 'files' => TicketFiles::limits()],
@@ -96,8 +97,7 @@ final class CustomerTicketsController
 
     public function reply(Request $request, int $ticket): RedirectResponse
     {
-        $found = $this->tickets->find($request->user(), $ticket);
-        $this->conversation->reply(self::person($request), $found, $request->input('body'), $request->file('files'));
+        $found = $this->conversation->reply(self::person($request), $ticket, $request->input('body'), $request->file('files'));
 
         return redirect()->to(self::url('show', $found))->with('success', __('Your reply is sent.'));
     }

@@ -18,7 +18,7 @@ beforeEach(function () {
     $this->ticket = ticket($this->ana);
     app(Conversation::class)->answer($rina, $this->ticket, 'Try again.', $this->ticket->messages()->max('id'));
     $this->since = fn (int $days, ?int $warned = null) => DB::table('support_tickets')->where('id', $this->ticket->id)->update(['turned_at' => now()->subDays($days), 'warned_at' => $warned === null ? null : now()->subDays($warned)]);
-    $this->reply = fn () => app(Conversation::class)->reply($this->ana, $this->ticket, 'Never mind.', [picture()]);
+    $this->reply = fn () => app(Conversation::class)->reply($this->ana, $this->ticket->id, 'Never mind.', [picture()]);
     // What it answers is thrown, since that is all a second one can tell.
     $this->only = fn (string $does) => fn () => app(Conversation::class)->{$does}($this->ticket->id) || abort(409);
 });

@@ -77,7 +77,7 @@ It is asked again at every request, for every page, file and write, and again wh
 
 **What customers are sent** is a list written by hand of what may leave: number, subject, state, whether they can reply, and of each message the side, the name, the text, the time and its files. The query selects those columns only, and messages by "is `customer` or `staff`", never by "is not a note". So a new column or kind stays inside until somebody lets it out.
 
-- Of staff they read the brand of the panel and no name of a colleague.
+- Of staff they read the brand of the panel and no name of a colleague. A member can take any name, also that of the brand. So what staff wrote has the label "Our team" in both panels, which goes by the side of the message and never by a name.
 - No id of a message is sent: a gap would show that there is a note.
 - The list goes by `turned_at`, which notes, priority and assignment never touch. `updated_at` is never sent, and no list goes by it.
 
@@ -106,23 +106,24 @@ It is asked again at every request, for every page, file and write, and again wh
 | The workspace is deleted | The owner may, also with tickets. Those stay for staff, and no customer sees them | Saas asks only whether the entities are gone. **No foreign key**: with one the owner gets an error 500 (tried) |
 | The opener is removed or leaves | They see nothing from the next request. The owner of then still sees it. When they come back, they see it again | The rule says "while they are a member" |
 | Nobody on the customer's side can see it any more | Staff read that above the ticket, and can close it but not answer | An answer to nobody looks like help and isn't |
-| Tickets are off, or the app is single tenant | The rows stay, all pages answer 404, no mail goes out and nothing closes. Mail that waits in the queue is not sent | Off never loses data |
+| Tickets are off, or the app is single tenant | The rows stay, all pages answer 404, no mail goes out and nothing closes. The command still runs, only to finish what a removal left behind. Mail that waits in the queue is not sent | Off never loses data |
 | Two staff answer at once | The form carries the id of the last message it showed. The ticket is locked, and if there is a newer one, also of the customer, nothing is sent. The page shows what is new, keeps the text, and a second click sends it. A note counts as something new too, and closing asks the same | Nobody answers or closes what they haven't read. The customer never gets two answers that contradict each other |
 | A customer writes while staff do | Theirs always goes in, and is told nothing about staff | They can't know, and mustn't |
 | Staff are customers too | They may answer their own ticket | An answer gives nobody anything, unlike a limit |
 
 **A person without a workspace** opens a ticket about their account. Staff see the name, the address, since when they have the account, "No workspace", and their own plan if they have one.
 
-**Anonymizing and deleting a person.** Of tickets they opened, the subject, all messages, notes and answers included, and all files go: staff write names too. Of tickets that others opened, only what they wrote **as a customer** goes: the answers of a colleague who leaves are of the company, and somebody still needs them. What was running closes, for good: no reply, answer or note comes in it any more. The page then says "Removed". It happens in the transaction of Sunrice Account, so it is undone when that is refused (tried), and the files go after the commit. A file that the disk keeps is tried again by the command. Putting a user away (soft delete) removes nothing: they can come back. Deleting the user does the same. Both work in single tenant and with tickets off: a right to be forgotten doesn't wait for a switch.
+**Anonymizing and deleting a person.** Of tickets they opened, the subject, all messages, notes and answers included, and all files go: staff write names too. Of tickets that others opened, only what they wrote **as a customer** goes: the answers of a colleague who leaves are of the company, and somebody still needs them. What was running closes, for good: no reply, answer or note comes in it any more. The page then says "Removed". It happens in the transaction of Sunrice Account, so it is undone when that is refused (tried), and the files go after the commit. The folder of each ticket they opened goes whole, so also a file that no row knows of, since a process died while it saved. A file that the disk keeps is tried again by the command. So is a removal that failed, or that nobody heard of: every hour the command looks for texts of somebody who isn't there any more. Putting a user away (soft delete) removes nothing: they can come back. Deleting the user does the same. Both work in single tenant and with tickets off: a right to be forgotten doesn't wait for a switch.
 
 ## 5. Writing: one class
 
 `Conversation` is the only class that writes tickets, messages and files, as `StaffChanges` is in saas. A customer's write is one transaction, tried three times:
 
-1. Look at the texts, then count the limits (section 7). Refuse before a file is read. What is refused after that counts too, so nobody can try many ids for free, and a typing mistake doesn't count. Only files for which there is no room count for nothing: none of them was opened.
+1. Look at the texts, then count the limits (section 7). Refuse before a file is read. What is refused after that counts too, also a reply to a ticket they can't see, so nobody can try many ids for free, and a typing mistake doesn't count. Only files for which there is no room count for nothing: none of them was opened.
 2. Read and draw the files again, before the transaction: it is slow.
 3. **Lock the rows of the person and the workspace, before anything is read.** Removing somebody locks the same workspace, so one waits for the other. Locking or anonymizing an account changes the row of the person, and an own ticket has no workspace to wait for. Then ask `Workspace::roleOf()`. Tried on MariaDB 10.11: a transaction that locks first sees that the member is gone. One that read something first still sees them, also after the lock.
 4. Lock the ticket, ask the rule again, look at the state, write.
+   When the database refuses it, the error says so with the code only. That of the database has the whole query in it, with what somebody wrote, and would go to the error log.
 5. Mail after the commit, and never a reason to fail: who reads an error sends it all again. A file is stored just before the commit, and removed again when that fails.
 
 The order of locks is that of saas, with the ticket last: users, workspace, ticket. `workspace_id` of a new ticket is looked up among those they belong to, and never changes. `owner_id`, state, side and author never come from a request: sent anyway, they are ignored.
@@ -167,7 +168,7 @@ Three tables. The prefix is `support_`, since an app can have tickets of its own
 
 ## 7. Texts, files and limits
 
-- **Text only.** Kept as typed, without control characters and the ones that turn text around. Shown by React as text, with its line breaks. An address in it is text and no link, on both sides. No Markdown, no preview. A message has 10,000 characters at most.
+- **Text only.** Kept as typed, without control characters and the ones that turn text around. Names of people and workspaces are shown without them too. A text with only characters that nobody sees counts as empty; next to others they stay, because the flag of Scotland is made of them. Shown by React as text, with its line breaks. An address in it is text and no link, on both sides. No Markdown, no preview. A message has 10,000 characters at most.
 - **Pictures** (JPG, PNG, WebP) are drawn again, as a proof of payment is, and kept as JPG. **A PDF** is kept as it was sent and only ever leaves as a download. The bytes say what it is, not the name. Anything else is refused.
 - **Private disk**, set in config, `local` by default. A public one is refused. The path is `support/{ticket}/{random}.jpg`.
 - **Sending a file** goes through the panel, `tickets/{ticket}/files/{file}`: the rule for the ticket, then the file by its ticket and by a message that customers may see. No signed link and nothing in a public folder. With `nosniff`, a sandbox policy, `no-store`, and a name of ours: `ticket-12-31.pdf`, with the number of the file.
@@ -198,6 +199,8 @@ It is a normal settings section of Sunrice Admin. So changes are in its log, and
 | Closes in two days | The same people | The day in the text, and a button |
 
 - **One mail for a turn.** Three answers in five minutes are one. An answer more than an hour after the last one has a mail of its own, although the turn is the same: "we look into it" is often followed by "it works now", and nobody would know.
+- **Of replies in a ticket staff get one mail in ten minutes.** Closing and replying in turn would else send one each time. The first goes at once. The next one waits until the ten minutes are over and isn't left out, unless staff answered meanwhile.
+- **A newer mail takes the place of one that still waits** about the same in the same ticket. Else a slow queue would send two after an answer, a reply and an answer, or to somebody who got a ticket twice.
 - No subject, text, category or name of a workspace: a mailbox is read by others, and mail stays when access ends.
 - A button is the normal address of the page. It opens nothing by itself: they sign in, and the rule is asked.
 - **Whether they may see it is asked when the mail is sent**, not when it is queued. A colleague is asked for `tickets.answer` then. Nor is it sent when the ticket went on meanwhile: when it was answered, replied to, given to another or closed.
@@ -221,7 +224,7 @@ Both use the components of Sunrice Admin, so they look like the panels, dark mod
 
 **The plan.** `tickets.view` shows its name, and the text of the permission says so. Limits, dates and invoices stay on the page of the customer, behind its own permission. In a member's ticket it is the plan of the owner: it is never in a page of customers.
 
-**Indonesian** follows the voice guide and word list of saas. It is written for the screen, as a good Indonesian product would say it, and not translated word by word: friendly, professional, short, the result first, one to three words on a button. Names: *Bantuan* (customers), *Tiket* (staff), *Buat tiket*, *Balas*, *Tandai selesai*, *Catatan internal*, *Ditangani oleh*, *Tiket saya*, *Belum ditangani*, *Lampiran*, *Prioritas: Tinggi, Normal, Rendah*, *Akun saya*. A test asks that every text has a line with the same placeholders. Another one asks that no line is one of the panels or of saas already: all packages share one list of words, and "Message" is the text of a bank transfer there.
+**Indonesian** follows the voice guide and word list of saas. It is written for the screen, as a good Indonesian product would say it, and not translated word by word: friendly, professional, short, the result first, one to three words on a button. Names: *Bantuan* (customers), *Tiket* (staff), *Buat tiket*, *Balas*, *Tandai selesai*, *Catatan internal*, *Ditangani oleh*, *Tiket saya*, *Belum ditangani*, *Lampiran*, *Prioritas: Tinggi, Normal, Rendah*, *Akun saya*. A test asks that every text has a line with the same placeholders. Another one asks that no line gives a text of the panels or of saas another meaning: all packages share one list of words, and "Message" is the text of a bank transfer there. For the same reason the words are only loaded when one of the two plugins is on a panel. An app that only installed the package keeps its own.
 
 **Later, without a change in saas: "all tickets" for a member.** One table with one column, `member_id`, with a foreign key to `saas_members` that cascades, and a switch for the owner on the page Help. It ends with the membership and doesn't come back with a new invitation (tried). It earns its place when somebody asks.
 

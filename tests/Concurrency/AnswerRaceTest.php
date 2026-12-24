@@ -15,7 +15,7 @@ beforeEach(function () {
     $seen = $this->ticket->messages()->max('id'); // Both have the page open.
     $answer = fn ($staff, string $body) => fn () => app(Conversation::class)->answer($staff, $this->ticket, $body, $seen);
     [$this->rinas, $this->saras] = [$answer($rina, 'By Rina'), $answer($sara, 'By Sara')];
-    $this->reply = fn () => app(Conversation::class)->reply($this->ana, $this->ticket, 'Never mind.');
+    $this->reply = fn () => app(Conversation::class)->reply($this->ana, $this->ticket->id, 'Never mind.');
     $this->said = fn (): array => Message::query()->where('ticket_id', $this->ticket->id)->orderBy('id')->pluck('body')->all();
 });
 

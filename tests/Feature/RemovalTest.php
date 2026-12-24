@@ -10,17 +10,31 @@ use Sunrice\Account\Events\Anonymized;
 use Sunrice\Account\Profiles\Actions\AnonymizeAccount;
 use Sunrice\Tickets\Attachment;
 use Sunrice\Tickets\Conversation;
+use Sunrice\Tickets\Kind;
 use Sunrice\Tickets\Message;
 use Sunrice\Tickets\State;
 use Sunrice\Tickets\Ticket;
 use Workbench\App\Models\User;
+
+/** Somebody of an app that puts people away instead of deleting them. */
+class PutAway extends User
+{
+    use SoftDeletes;
+
+    protected $table = 'users';
+
+    public function getDeletedAtColumn(): string
+    {
+        return 'remember_token'; // A column that is empty for all, and there already.
+    }
+}
 
 beforeEach(function () {
     [$this->olga, $this->ana] = [user('Olga'), user('Ana')];
     $this->bakery = workspaces()->create($this->olga, 'Bakery');
     admit($this->ana, $this->bakery);
     $this->own = ticket($this->ana, $this->bakery, 'secret-own', 'secret-own', [picture()]);
-    app(Conversation::class)->reply($this->olga, $this->own, 'secret-own of Olga');
+    app(Conversation::class)->reply($this->olga, $this->own->id, 'secret-own of Olga');
     note($this->own, 'secret-own note');
     answer($this->own, 'Dear Ana, secret-own', [pdf()]);
     $this->others = ticket($this->olga, $this->bakery, 'Of Olga', 'Of Olga', [picture()]);
@@ -48,7 +62,7 @@ it('takes the texts and files out of the tickets of somebody who is removed, and
 ]);
 
 it('takes only what they wrote as a customer out of the tickets of others', function () {
-    app(Conversation::class)->reply($this->olga, $this->own, 'By Olga');
+    app(Conversation::class)->reply($this->olga, $this->own->id, 'By Olga');
     app(Conversation::class)->forget($this->olga->id);
     expect($this->own->refresh()->subject)->toBe('secret-own')->and($this->own->state)->toBe(State::Open)
         ->and($this->own->messages()->where('author_id', $this->olga->id)->whereNotNull('body')->count())->toBe(0)
@@ -69,18 +83,7 @@ it('removes nothing when the account stays after all', function () {
 });
 
 it('leaves somebody who is only put away', function () {
-    $away = new class extends User
-    {
-        use SoftDeletes;
-
-        protected $table = 'users';
-
-        public function getDeletedAtColumn(): string
-        {
-            return 'updated_at';
-        }
-    };
-    $ana = $away->newQueryWithoutScopes()->findOrFail($this->ana->id);
+    $ana = PutAway::query()->withoutGlobalScopes()->findOrFail($this->ana->id);
     $ana->delete();
     expect($ana->exists)->toBeTrue()->and($this->own->refresh()->subject)->toBe('secret-own');
 });
@@ -105,7 +108,7 @@ it('tries again what the disk kept, also while tickets are off', function () {
     $path = Attachment::query()->orderBy('id')->first()->path;
     $disk = Storage::disk('local');
     $broken = Mockery::mock($disk)->makePartial();
-    $broken->shouldReceive('delete')->andReturn(false);
+    $broken->shouldReceive('delete', 'deleteDirectory')->andReturn(false);
     Storage::set('local', $broken);
     app(Conversation::class)->forget($this->ana->id);
     expect([Attachment::query()->count(), $disk->exists($path)])->toBe([3, true]); // It still knows of them.
@@ -121,4 +124,41 @@ it('does no harm the second time', function () {
     $was = [DB::table('support_tickets')->get(), DB::table('support_messages')->get(), DB::table('support_files')->get()];
     app(Conversation::class)->forget($this->ana->id);
     expect([DB::table('support_tickets')->get(), DB::table('support_messages')->get(), DB::table('support_files')->get()])->toEqual($was);
+});
+
+it('takes a file along that no row knows of: the process died while it was saved', function () {
+    $lost = "support/{$this->own->id}/lost.jpg";
+    Storage::disk('local')->put($lost, 'x');
+    $others = "support/{$this->others->id}/lost.jpg";
+    Storage::disk('local')->put($others, 'x');
+    app(Conversation::class)->forget($this->ana->id);
+    expect([Storage::disk('local')->exists($lost), Storage::disk('local')->exists($others)])->toBe([false, true]);
+});
+
+it('tries again for who is gone and whose texts stayed, also while tickets are off', function (Closure $gone) {
+    app(Conversation::class)->reply($this->ana, $this->own->id, 'secret-own again');
+    $this->others->messages()->forceCreate(['author_id' => $this->ana->id, 'kind' => Kind::Customer, 'body' => 'secret-own in that of Olga']);
+    $gone->call($this);
+    expect($this->own->refresh()->subject)->toBe('secret-own');
+    settings(['tickets' => false]);
+    $this->artisan('tickets:tick')->assertSuccessful()->run();
+    expect(json_encode([DB::table('support_tickets')->get(), DB::table('support_messages')->get()]))->not->toContain('secret-own')
+        ->and([($this->files)(), $this->others->refresh()->subject, $this->own->refresh()->state])->toBe([1, 'Of Olga', State::Closed]);
+})->with([
+    'the removal failed' => [function () {
+        $broken = true;
+        DB::beforeExecuting(function (string $sql) use (&$broken): void {
+            $broken && str_contains($sql, 'update') && str_contains($sql, 'support_messages') && throw new RuntimeException('Not now.');
+        });
+        expect(fn () => $this->ana->delete())->toThrow(RuntimeException::class, 'Not now.');
+        $broken = false;
+    }],
+    'deleted with a query, which tells nobody' => [fn () => User::query()->whereKey($this->ana->id)->delete()],
+]);
+
+it('leaves the texts of who is only put away to the command too', function () {
+    config(['auth.providers.users.model' => PutAway::class]);
+    expect(app(Conversation::class)->leftBehind())->toBe([]);
+    PutAway::query()->findOrFail($this->ana->id)->delete();
+    expect(PutAway::query()->find($this->ana->id))->toBeNull()->and(app(Conversation::class)->leftBehind())->toBe([]);
 });

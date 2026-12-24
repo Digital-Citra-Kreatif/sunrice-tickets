@@ -11,7 +11,6 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 use Sunrice\Account\Events\Anonymized;
 use Sunrice\Admin\Panel;
-use Sunrice\Saas\Facades\Saas;
 
 final class TicketsServiceProvider extends ServiceProvider
 {
@@ -30,10 +29,8 @@ final class TicketsServiceProvider extends ServiceProvider
             $this->publishes([dirname(__DIR__).'/config/sunrice-tickets.php' => config_path('sunrice-tickets.php')], 'tickets-config');
             $this->publishes([dirname(__DIR__).'/dist' => public_path('vendor/sunrice-tickets')], ['tickets-assets', 'laravel-assets']);
         }
-        if (Saas::multiTenant()) {
-            $this->loadJsonTranslationsFrom(__DIR__.'/../lang');
-            $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command('tickets:tick')->hourly()->withoutOverlapping(60));
-        }
+        // Also in single tenant: a removal that failed is tried again there too.
+        $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->command('tickets:tick')->hourly()->withoutOverlapping(60));
         // Also in single tenant and while tickets are off: somebody's right doesn't wait for a switch.
         Event::listen(Anonymized::class, fn (Anonymized $event) => $this->forget($event->user));
         // One that is only put away still exists, and can come back.

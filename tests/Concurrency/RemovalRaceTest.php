@@ -14,7 +14,7 @@ beforeEach(function () {
     $this->row = admit($this->ana, $this->workspace);
     $this->ticket = ticket($this->ana, $this->workspace);
     $this->remove = fn () => workspaces()->remove($this->olga, $this->workspace, $this->row->id);
-    $this->reply = fn () => app(Conversation::class)->reply($this->ana, $this->ticket, 'One more thing.');
+    $this->reply = fn () => app(Conversation::class)->reply($this->ana, $this->ticket->id, 'One more thing.');
     $this->said = fn (): int => Message::query()->where('ticket_id', $this->ticket->id)->count();
 });
 

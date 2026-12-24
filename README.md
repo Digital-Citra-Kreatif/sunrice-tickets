@@ -11,7 +11,7 @@ Support tickets for apps on [Sunrice SaaS](https://github.com/Digital-Citra-Krea
 - **Customers** open a ticket about a workspace or their own account, reply, send files and close it. The form says who else can read it.
 - **Staff** see who waits longest first, search and filter, answer and go on to the next one, write internal notes, and set who does what and how urgent it is.
 - **Files:** pictures are drawn again, so nothing hidden in them is kept. A PDF only leaves as a download. All are on a private disk.
-- **Mails** say that there is something new, and never what. One for a turn, in the language of who reads it.
+- **Mails** say that there is something new, and never what. One for a turn, in the language of who reads it, and to staff one in ten minutes for replies in the same ticket.
 - **Closing by itself**, some days after the last answer, and never without a mail two days before.
 - **English and Indonesian**, light and dark, and all of it on a phone.
 
@@ -19,7 +19,7 @@ Support tickets for apps on [Sunrice SaaS](https://github.com/Digital-Citra-Krea
 
 ## Requirements
 
-PHP 8.4, Laravel 13, [`sunrice/admin`](https://packagist.org/packages/sunrice/admin) and [`sunrice/saas`](https://packagist.org/packages/sunrice/saas) 0.4.1 or later, with [`sunrice/account`](https://packagist.org/packages/sunrice/account) for the sign-in of customers. PHP needs GD or Imagick for pictures. MySQL or MariaDB for an app with customers. No Node: the pages come built.
+PHP 8.4, Laravel 13, [`sunrice/admin`](https://packagist.org/packages/sunrice/admin) and [`sunrice/saas`](https://packagist.org/packages/sunrice/saas) 0.4.2 or later, with [`sunrice/account`](https://packagist.org/packages/sunrice/account) for the sign-in of customers. PHP needs GD or Imagick for pictures. MySQL or MariaDB for an app with customers. No Node: the pages come built.
 
 Tickets are between customers and staff, so they exist in multi-tenant only.
 
@@ -187,7 +187,7 @@ A customer sees the tickets they opened, while they belong to the workspace. The
 ## On the server
 
 - **A queue worker.** It sends the mails.
-- **The scheduler:** `* * * * * cd /path/to/app && php artisan schedule:run >> /dev/null 2>&1` in the crontab. The package adds `tickets:tick`, every hour. While it doesn't run nothing closes, and afterwards customers are told again before anything does.
+- **The scheduler:** `* * * * * cd /path/to/app && php artisan schedule:run >> /dev/null 2>&1` in the crontab. The package adds `tickets:tick`, every hour. It also finishes the removal of a person that failed. While it doesn't run nothing closes, and afterwards customers are told again before anything does.
 - **A mailer, and `APP_URL`.** Links in mails begin with it.
 - **A private disk for files.** It is `local`, in `storage/app/private`. With more than one server it has to be one they share, such as S3. A public disk is refused. Back it up with the database.
 - **What PHP takes.** A file can have 5 MB and a message five of them, if `upload_max_filesize` and `post_max_size` allow it: `6M` and `32M` are enough. The page says what fits.
@@ -214,8 +214,10 @@ Isolation::make()
 
 - **Another address** for Help: `TicketsCustomerPlugin::make()->path('support')`.
 - **Texts** in another language, or other words: a line in the app's own `lang/{locale}.json` goes before those of the package.
-- **Nothing is deleted.** Tickets close, and stay. The one exception is a person: when an account is anonymized or deleted, the texts and files of the tickets they opened go, and the empty rows stay.
-- **Limits** for one customer in an hour: 5 new tickets, 30 messages and 10 files.
+- **Nothing is deleted.** Tickets close, and stay. The one exception is a person: when an account is anonymized or deleted, the texts and files of the tickets they opened go, and the empty rows stay. That takes the replies of others in those tickets too, also those of the owner of the workspace.
+- **Limits** for one customer in an hour: 5 new tickets, 30 messages and 10 files. They are counted in the cache of the app. Use `database` or `redis` for it: with `file`, many requests at the same moment can get a few more through.
+- **A PDF is what the customer sent**, with anything that is in it. Colleagues open one in a browser or a reader that is up to date.
+- **Permissions of your own** can't begin with `tickets.`: the staff panel then doesn't start, and says why.
 - **Single tenant:** set back to it, the app has no tickets, and keeps the ones there are.
 - Not there: chat, answering by mail, articles, scores, an API and tools for AI agents.
 

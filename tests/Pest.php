@@ -18,6 +18,7 @@ use Sunrice\Saas\Workspaces\Role;
 use Sunrice\Saas\Workspaces\Workspace;
 use Sunrice\Saas\Workspaces\Workspaces;
 use Sunrice\Tickets\Conversation;
+use Sunrice\Tickets\Tests\BareTestCase;
 use Sunrice\Tickets\Tests\Concurrency\ConcurrencyTestCase;
 use Sunrice\Tickets\Tests\Sales;
 use Sunrice\Tickets\Tests\SingleTenantTestCase;
@@ -34,6 +35,7 @@ $on = function () {
 };
 pest()->extend(TestCase::class)->beforeEach($on)->in('Customer', 'Feature', 'Staff');
 pest()->extend(SingleTenantTestCase::class)->beforeEach($on)->in('SingleTenant');
+pest()->extend(BareTestCase::class)->in('Bare');
 pest()->extend(ConcurrencyTestCase::class)->beforeEach(fn () => Notification::fake())->in('Concurrency');
 
 /** What staff decide about tickets: on, unless it says otherwise. */

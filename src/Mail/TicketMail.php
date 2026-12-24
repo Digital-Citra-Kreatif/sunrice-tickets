@@ -23,7 +23,7 @@ final class TicketMail extends CustomerMail
 {
     protected readonly int $ticket;
 
-    public function __construct(protected readonly Occasion $occasion, Ticket $ticket)
+    public function __construct(protected readonly Occasion $occasion, Ticket $ticket, protected readonly int $number)
     {
         parent::__construct();
         $this->ticket = $ticket->id;
@@ -31,10 +31,10 @@ final class TicketMail extends CustomerMail
         $this->locale($occasion->isForStaff() ? PanelLocale::default() : $ticket->locale);
     }
 
-    /** Whether they would still get it now. */
+    /** Whether they would still get it now, and no newer one says the same. */
     protected function isTrue(object $person): bool
     {
-        return array_any(app(Recipients::class)->of($this->occasion, Ticket::query()->find($this->ticket)), fn (Model|AnonymousNotifiable $now): bool => match (true) {
+        return ! TellAbout::isOld($this->occasion, $this->ticket, $this->number) && array_any(app(Recipients::class)->of($this->occasion, Ticket::query()->find($this->ticket)), fn (Model|AnonymousNotifiable $now): bool => match (true) {
             $now instanceof Model => $person instanceof Model && $now->is($person),
             default => $person instanceof AnonymousNotifiable && $now->routes === $person->routes,
         });

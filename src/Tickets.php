@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Sunrice\Tickets;
 
+use Illuminate\Support\Facades\Lang;
 use Sunrice\Admin\Panel;
 use Sunrice\Saas\Facades\Saas;
 
@@ -25,6 +26,17 @@ final class Tickets
     public static function staff(Panel $panel): Panel
     {
         return Saas::multiTenant() ? $panel->plugin(TicketsStaffPlugin::make()) : $panel;
+    }
+
+    /**
+     * The words of the package, once a panel has it. All packages share one
+     * list, so an app that only installed it would get ours for its own texts.
+     *
+     * @internal
+     */
+    public static function loadWords(): void
+    {
+        Lang::addJsonPath(dirname(__DIR__).'/lang');
     }
 
     /** Whether there are tickets now: customers exist, staff turned tickets on, and `migrate` has run. */

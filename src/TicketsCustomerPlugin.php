@@ -42,6 +42,7 @@ final class TicketsCustomerPlugin extends BasePlugin
 
     public function register(Panel $panel): void
     {
+        Tickets::loadWords();
         $panel->navigation(NavigationItem::make('tickets-customer.help')->label('Help')->url($this->path)->icon('life-buoy')->sort(220)->visible(fn (): bool => Tickets::areOn()));
         $panel->routes(function (): void {
             Route::controller(CustomerTicketsController::class)->prefix($this->path)->name('tickets.')->middleware(EnsureOn::class)->where(['ticket' => '[0-9]{1,18}', 'file' => '[0-9]{1,18}'])->group(function (): void {
