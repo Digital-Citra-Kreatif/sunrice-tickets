@@ -1,0 +1,18 @@
+/*
+ * Utilities only, with a prefix: the panel's stylesheet has the base styles,
+ * and its colours are CSS variables, so these pages follow the panel's look,
+ * dark mode and branding included.
+ */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme) theme(reference inline) prefix(tickets);
+@import 'tailwindcss/utilities.css' layer(utilities) source('../js');
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline reference {
+    --color-foreground: var(--foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-destructive: var(--destructive);
+    --color-border: var(--border);
+}

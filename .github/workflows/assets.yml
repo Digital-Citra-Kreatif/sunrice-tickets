@@ -1,0 +1,33 @@
+name: assets
+
+# dist/ is committed, so apps need no Node. This proves it was built from
+# the sources beside it.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: assets-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+
+      - run: npm ci
+      - run: npm run build
+      - name: dist/ is what the sources give
+        run: test -z "$(git status --porcelain dist)" || { git status --porcelain dist; exit 1; }

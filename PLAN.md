@@ -26,20 +26,20 @@ What section 10 lists as missing: `Saas::isCustomer()`, `Allowance::planName()`,
 
 ## 2. Tables, the rule and the customer's pages
 
-The three tables with their indexes, the one class with the rule, `Conversation` for the customer's writes, the customer plugin with list, form, ticket, reply and close, the limits per person, and the middleware for impersonation. Tickets can be turned on by config in tests only, until the settings page is there. No files yet.
+The three tables with their indexes, the one class with the rule, `Conversation` for the customer's writes, the customer plugin with list, form, ticket, reply and close, the limits per person, and the middleware for impersonation. The settings exist, and nothing in the app can turn tickets on until their page is there: only tests do. No files yet.
 
 **Accepted when**
 
-- [ ] All tests of "Isolation" below that are about pages and writes pass, on every route. A new route without a case fails.
-- [ ] The rule is in one class. No other query on tickets in the customer's code: a test reads the source for it.
-- [ ] A real impersonation reads and can't write. This was not tried for the spec, so it is the first test.
-- [ ] Workspace transferred, not in use, deleted, opener removed and invited again: each does what section 4 says.
-- [ ] A person without a workspace, one whose plan is over and one who owes money can open a ticket.
-- [ ] Reopening on the last day works, and a day later it is refused and offers a new ticket.
-- [ ] On MariaDB: a reply that meets a removal is either there before it or refused. Checked with two connections, both orders.
-- [ ] On MariaDB: the list of a customer uses the indexes with 200,000 tickets (`EXPLAIN` once, in the pull request, not in the suite).
-- [ ] Single tenant, off, and before `migrate`: 404, and the rest of the app works.
-- [ ] English and Indonesian from the start.
+- [x] All tests of "Isolation" below that are about pages and writes pass, on every route. A new route without a case fails.
+- [x] The rule is in one class. No other query on tickets in the customer's code: a test reads the source for it.
+- [x] A real impersonation doesn't arrive in the customer panel. Who signs in there meanwhile reads and can't write. This was not tried for the spec, so it is the first test.
+- [x] Workspace transferred, not in use, deleted, opener removed and invited again: each does what section 4 says.
+- [x] A person without a workspace, one whose plan is over and one who owes money can open a ticket.
+- [x] Reopening on the last day works, and a day later it is refused and offers a new ticket.
+- [x] On MariaDB: a reply that meets a removal is either there before it or refused. Checked with two connections, both orders.
+- [x] On MariaDB: the list of a customer uses the indexes with 200,000 tickets (`EXPLAIN` once, in the pull request, not in the suite).
+- [x] Single tenant, off, and before `migrate`: 404, and the rest of the app works.
+- [x] English and Indonesian from the start.
 
 ## 3. Staff: list, answers, notes, permissions, settings
 
@@ -97,14 +97,15 @@ One table of people and one of requests, each with each. It is written in pull r
 | Owner, owner when it was opened | those of the workspace, and not the opener's own ticket |
 | New owner after a transfer | only tickets since then |
 | Owner before, now workspace admin | only what they opened |
+| Owner again, after a transfer and back | those from when they were the owner, and not those from between |
 | Workspace admin, other member | nothing |
-| Opener who was removed; who left; who was invited again and hasn't accepted | nothing |
+| Opener who was removed; who left; who was invited again and hasn't accepted | nothing of the workspace. Their own ticket stays theirs |
 | Opener who is a member again | theirs |
 | Owner and member of another workspace; person without a workspace | nothing |
 | Staff with all permissions, and a super admin, in the customer panel | nothing |
 | Guest, unverified, locked | the answer of the panel, and no ticket |
 
-**Requests**: list, form, open, read, reply, close, file, each for a workspace ticket, an own ticket, one of a deleted workspace, and an id that doesn't exist.
+**Requests**: list, form, open, read, reply, close, and file once there are files, each for a workspace ticket, an own ticket, one of a deleted workspace, and an id that doesn't exist.
 
 **What must be true**
 

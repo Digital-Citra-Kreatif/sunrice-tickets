@@ -1,0 +1,65 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Sunrice\Tickets;
+
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
+use Sunrice\Saas\Facades\Saas;
+use Sunrice\Saas\Workspaces\Workspace;
+
+/**
+ * The rule: which tickets somebody sees as a customer. Every page, file, write
+ * and mail asks it again, and nothing else in the package looks for tickets on
+ * their behalf. What it doesn't find isn't there, whatever the reason.
+ *
+ * Not final: the isolation test puts leaking ones in its place, and has to
+ * notice.
+ *
+ * @internal
+ */
+class CustomerTickets
+{
+    /**
+     * Those they opened, about their own account or in a workspace they belong
+     * to now, and those of a workspace that is theirs now and was theirs when
+     * the ticket was opened.
+     *
+     * The ids of their workspaces are read first. As subqueries in the "or"
+     * they made the database walk through all tickets.
+     *
+     * @return Builder<Ticket>
+     */
+    public function of(?Authenticatable $user): Builder
+    {
+        if (! $user instanceof Model || ! Saas::isCustomer($user)) {
+            return Ticket::query()->whereRaw('1 = 0');
+        }
+        $id = $user->getKey();
+        $workspaces = Workspace::query()->accessibleTo($user)->get(['id', 'owner_id']);
+
+        return Ticket::query()->where(fn (Builder $query) => $query
+            ->where(fn (Builder $opened) => $opened->where('opener_id', $id)->where(fn (Builder $about) => $about->whereNull('workspace_id')->orWhereIn('workspace_id', $workspaces->modelKeys())))
+            ->orWhere(fn (Builder $owned) => $owned->where('owner_id', $id)->whereIn('workspace_id', $workspaces->where('owner_id', $id)->modelKeys())));
+    }
+
+    /** The same answer for what is missing, of others and switched off: 404, and nothing else. With $lock, for a write. */
+    public function find(?Authenticatable $user, int $ticket, bool $lock = false): Ticket
+    {
+        return $this->of($user)->whereKey($ticket)->when($lock, fn (Builder $query) => $query->lockForUpdate())->first() ?? abort(404);
+    }
+
+    /**
+     * What they read in a ticket they see, the oldest first. Without the ids:
+     * a gap between two would show that there is a note.
+     *
+     * @return Collection<int, Message>
+     */
+    public function messages(Ticket $ticket): Collection
+    {
+        return $ticket->messages()->whereIn('kind', Kind::forCustomers())->orderBy('id')->get(['author_id', 'kind', 'body', 'created_at']);
+    }
+}
