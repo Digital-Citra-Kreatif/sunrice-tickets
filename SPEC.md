@@ -71,7 +71,7 @@ It is asked again at every request, for every page, file and write, and again wh
 - **The form says who will read it**: "Ana, the owner of Studio, can read this too." Who doesn't want that chooses "My account".
 - A guest is sent to sign in, an unverified person to verify, and a locked one is signed out: the panel does that already (section 10).
 - Opening is for everyone in the panel, whatever their plan or invoices, and also in a workspace that is not in use. Who lost something needs help most. Staff lock an account to stop a person.
-- **Impersonating** (`Impersonation::active()`): reading only, in both panels. One middleware on every route that writes says so, and not each controller. Sunrice Admin only lets staff act as other staff (`admin:src/Users/Impersonation.php:91`), so this is for a colleague who is a customer too. That a real impersonation arrives in the customer panel was read, not tried: the first test of that pull request proves it.
+- **Impersonating** (`Impersonation::active()`): reading only, in both panels. One middleware on every route that writes says so, and not each controller. In the customer panel a real impersonation doesn't arrive by itself. That panel has a sign-in of its own, which Sunrice Admin insists on (`admin:src/Panels.php:77`), and impersonating ends every sign-in of the browser. So staff who act as a colleague are sent to sign in there. When they do that, with the password, the impersonation is still on, and then they can only look (tried).
 
 **The answer never tells.** "Not found" is one page for what is missing, forbidden, switched off or in another workspace. It is never a 403, because Sunrice Admin keeps the address of those. Ids go up by one, so a customer can guess how many tickets there are in all. Saas accepts that for its own ids too.
 
@@ -119,9 +119,9 @@ It is asked again at every request, for every page, file and write, and again wh
 
 `Conversation` is the only class that writes tickets, messages and files, as `StaffChanges` is in saas. A customer's write is one transaction, tried three times:
 
-1. Count the limits (section 7). Refuse before a file is read.
+1. Look at the texts, then count the limits (section 7). Refuse before a file is read. What is refused after that counts too, so nobody can try many ids for free, and a typing mistake doesn't count.
 2. Read and draw the files again, before the transaction: it is slow.
-3. **Lock the row of the workspace, before anything is read.** Removing somebody locks the same row, so one waits for the other. Then ask `Workspace::roleOf()`. Tried on MariaDB 10.11: a transaction that locks first sees that the member is gone. One that read something first still sees them, also after the lock.
+3. **Lock the rows of the person and the workspace, before anything is read.** Removing somebody locks the same workspace, so one waits for the other. Locking or anonymizing an account changes the row of the person, and an own ticket has no workspace to wait for. Then ask `Workspace::roleOf()`. Tried on MariaDB 10.11: a transaction that locks first sees that the member is gone. One that read something first still sees them, also after the lock.
 4. Lock the ticket, ask the rule again, look at the state, write.
 5. Mail after the commit. A file is stored just before the commit, and removed again when that fails.
 
@@ -218,7 +218,7 @@ Both use the components of Sunrice Admin, so they look like the panels, dark mod
 
 **The plan.** `tickets.view` shows its name, and the text of the permission says so. Limits, dates and invoices stay on the page of the customer, behind its own permission. In a member's ticket it is the plan of the owner: it is never in a page of customers.
 
-**Indonesian** follows the voice guide and word list of saas. It is written for the screen, as a good Indonesian product would say it, and not translated word by word: friendly, professional, short, the result first, one to three words on a button. Names: *Bantuan* (customers), *Tiket* (staff), *Buat tiket*, *Balas*, *Tandai selesai*, *Catatan internal*, *Ditangani oleh*, *Tiket saya*, *Belum ditangani*, *Lampiran*, *Prioritas: Tinggi, Normal, Rendah*, *Akun saya*. A test asks that every text has a line with the same placeholders.
+**Indonesian** follows the voice guide and word list of saas. It is written for the screen, as a good Indonesian product would say it, and not translated word by word: friendly, professional, short, the result first, one to three words on a button. Names: *Bantuan* (customers), *Tiket* (staff), *Buat tiket*, *Balas*, *Tandai selesai*, *Catatan internal*, *Ditangani oleh*, *Tiket saya*, *Belum ditangani*, *Lampiran*, *Prioritas: Tinggi, Normal, Rendah*, *Akun saya*. A test asks that every text has a line with the same placeholders. Another one asks that no line is one of the panels or of saas already: all packages share one list of words, and "Message" is the text of a bank transfer there.
 
 **Later, without a change in saas: "all tickets" for a member.** One table with one column, `member_id`, with a foreign key to `saas_members` that cascades, and a switch for the owner on the page Help. It ends with the membership and doesn't come back with a new invitation (tried). It earns its place when somebody asks.
 

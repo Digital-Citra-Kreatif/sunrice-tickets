@@ -1,0 +1,64 @@
+{
+    "name": "sunrice/tickets",
+    "description": "Support tickets for apps on Sunrice SaaS: customers ask in their panel, staff answer in theirs.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "sunrice",
+        "laravel",
+        "saas",
+        "support",
+        "tickets"
+    ],
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/Digital-Citra-Kreatif/sunrice-saas"
+        }
+    ],
+    "require": {
+        "php": "^8.4",
+        "illuminate/support": "^13.0",
+        "sunrice/admin": "^0.8.26",
+        "sunrice/saas": "dev-littleboy130491/public-extension-points as 0.4.0"
+    },
+    "require-dev": {
+        "larastan/larastan": "^3.0",
+        "laravel/pint": "^1.0",
+        "orchestra/testbench": "^11.0",
+        "pestphp/pest": "^4.0",
+        "pestphp/pest-plugin-laravel": "^4.1",
+        "sunrice/account": "^0.3.16"
+    },
+    "autoload": {
+        "psr-4": {
+            "Sunrice\\Tickets\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Sunrice\\Tickets\\Tests\\": "tests/",
+            "Workbench\\App\\": "workbench/app/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Sunrice\\Tickets\\TicketsServiceProvider"
+            ]
+        }
+    },
+    "scripts": {
+        "test": "pest --parallel --processes=3",
+        "lint": "pint --test",
+        "format": "pint",
+        "analyse": "phpstan analyse --memory-limit=1G"
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "minimum-stability": "stable"
+}

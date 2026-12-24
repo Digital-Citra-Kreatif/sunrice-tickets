@@ -1,0 +1,17 @@
+tests/ export-ignore
+workbench/ export-ignore
+.github/ export-ignore
+AGENTS.md export-ignore
+CLAUDE.md export-ignore
+PLAN.md export-ignore
+SPEC.md export-ignore
+CHANGELOG.md export-ignore
+pint.json export-ignore
+phpstan.neon export-ignore
+phpunit.xml export-ignore
+resources/js/ export-ignore
+resources/css/ export-ignore
+package.json export-ignore
+package-lock.json export-ignore
+vite.config.ts export-ignore
+tsconfig.json export-ignore

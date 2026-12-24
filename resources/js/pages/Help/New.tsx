@@ -1,0 +1,78 @@
+import { t } from '@imajiner/admin-sdk';
+import { Button, Card, CardContent, CardFooter, Input, PageHeader, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Textarea, useBreadcrumbs } from '@imajiner/admin-sdk/ui';
+import { Head, useForm } from '@inertiajs/react';
+import type { ChangeEvent, FormEvent } from 'react';
+import { Field, OnlyLooking } from '../../form';
+
+interface Props {
+    url: string;
+    /** `reader` is the owner, who reads it too. Null when that is who writes. */
+    workspaces: { id: number; name: string; reader: string | null }[];
+    categories: string[];
+    /** What staff say above the form. */
+    intro: string;
+    limits: { subject: number; body: number };
+    impersonating: boolean;
+}
+
+/** In the list beside the ids of workspaces. For the server it is null. */
+const ACCOUNT = 'account';
+
+export default function HelpNew({ url, workspaces, categories, intro, limits, impersonating }: Props) {
+    useBreadcrumbs([{ label: t('Help'), href: url }, { label: t('New ticket') }]);
+    // Who has a workspace chooses, since that says who can read it. Until then it is undefined, and not sent.
+    const form = useForm<{ workspace_id?: string | null; category: string; subject: string; body: string }>({ workspace_id: workspaces.length === 0 ? null : undefined, category: '', subject: '', body: '' });
+    const about = form.data.workspace_id;
+    const workspace = workspaces.find(({ id }) => String(id) === about);
+    const send = (event: FormEvent) => {
+        event.preventDefault();
+        form.post(url, { preserveScroll: 'errors' });
+    };
+
+    return (
+        <div className="tickets:flex tickets:max-w-3xl tickets:flex-col tickets:gap-6">
+            <Head title={t('New ticket')} />
+            <PageHeader title={t('New ticket')} />
+            {impersonating && <OnlyLooking />}
+            {intro !== '' && <p className="tickets:text-sm tickets:whitespace-pre-line tickets:text-muted-foreground tickets:[overflow-wrap:anywhere]">{intro}</p>}
+            <form onSubmit={send}>
+                <Card>
+                    <CardContent className="tickets:grid tickets:gap-5">
+                        {workspaces.length > 0 && (
+                            <Field id="workspace" label={t('What is it about?')} error={form.errors.workspace_id} help={reader()}>
+                                <Select value={about === null ? ACCOUNT : about ?? ''} onValueChange={(value: string) => form.setData('workspace_id', value === ACCOUNT ? null : value)}>
+                                    <SelectTrigger id="workspace" className="tickets:w-full" aria-invalid={form.errors.workspace_id !== undefined}><SelectValue placeholder={t('Choose…')} /></SelectTrigger>
+                                    <SelectContent>
+                                        {workspaces.map(({ id, name }) => <SelectItem key={id} value={String(id)}>{name}</SelectItem>)}
+                                        <SelectItem value={ACCOUNT}>{t('My account')}</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </Field>
+                        )}
+                        {categories.length > 0 && (
+                            <Field id="category" label={t('Category')} error={form.errors.category}>
+                                <Select value={form.data.category} onValueChange={(value: string) => form.setData('category', value)}>
+                                    <SelectTrigger id="category" className="tickets:w-full" aria-invalid={form.errors.category !== undefined}><SelectValue placeholder={t('Choose…')} /></SelectTrigger>
+                                    <SelectContent>{categories.map((category) => <SelectItem key={category} value={category}>{category}</SelectItem>)}</SelectContent>
+                                </Select>
+                            </Field>
+                        )}
+                        <Field id="subject" label={t('Subject')} error={form.errors.subject}>
+                            <Input id="subject" required maxLength={limits.subject} autoComplete="off" value={form.data.subject} aria-invalid={form.errors.subject !== undefined} onChange={(e: ChangeEvent<HTMLInputElement>) => form.setData('subject', e.target.value)} />
+                        </Field>
+                        <Field id="body" label={t('Your message')} error={form.errors.body} help={t('Tell us what you did, and what you expected to happen.')}>
+                            <Textarea id="body" required rows={8} maxLength={limits.body} value={form.data.body} aria-invalid={form.errors.body !== undefined} onChange={(e: ChangeEvent<HTMLTextAreaElement>) => form.setData('body', e.target.value)} />
+                        </Field>
+                    </CardContent>
+                    <CardFooter><Button type="submit" className="tickets:max-sm:w-full" disabled={form.processing || impersonating}>{t('Send ticket')}</Button></CardFooter>
+                </Card>
+            </form>
+        </div>
+    );
+
+    function reader(): string | undefined {
+        if (about === undefined) return undefined;
+
+        return workspace?.reader ? t(':name, the owner of :workspace, can read this too.', { name: workspace.reader, workspace: workspace.name }) : t('Nobody else in your workspaces can read this.');
+    }
+}
