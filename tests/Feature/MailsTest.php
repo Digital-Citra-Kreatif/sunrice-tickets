@@ -88,14 +88,14 @@ function occasions(): array
 function misdirected(): ?string
 {
     foreach (occasions() as $name => [$happened, $occasion, $expected]) {
-        DB::statement('savepoint before'); // Not a transaction: a mail would wait for the end of it.
+        DB::statement('savepoint this_moment'); // Not a transaction: a mail would wait for the end of it.
         $happened->call(test());
         (test()->mails)();
         inTheOffice();
         dispatch(new TellAbout($occasion, test()->ticket->id));
         $to = (test()->to)();
         sort($to);
-        DB::statement('rollback to savepoint before');
+        DB::statement('rollback to savepoint this_moment');
         test()->ticket = test()->ticket->fresh();
         test()->bakery = test()->bakery->fresh();
         foreach (['olga', 'ana', 'rina', 'sara'] as $person) {

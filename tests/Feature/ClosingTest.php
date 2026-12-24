@@ -32,7 +32,7 @@ beforeEach(function () {
 function brokenPromise(): ?string
 {
     $life = function (array $events, int $days, ?Closure $runs = null): array {
-        DB::statement('savepoint before');
+        DB::statement('savepoint this_moment');
         $start = now()->toImmutable();
         Notification::fake();
         answer(test()->ticket);
@@ -51,7 +51,7 @@ function brokenPromise(): ?string
                 $was !== State::Closed && (test()->state)() === State::Closed && $seen[] = 'closed '.intdiv($hour, 24);
             }
         }
-        DB::statement('rollback to savepoint before');
+        DB::statement('rollback to savepoint this_moment');
         test()->travelTo($start);
         settings(['closeDays' => 7]);
 
