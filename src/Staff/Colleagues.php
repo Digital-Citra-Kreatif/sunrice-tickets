@@ -7,6 +7,8 @@ namespace Sunrice\Tickets\Staff;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphToMany;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Sunrice\Admin\Panel;
 use Sunrice\Admin\Security\AccountGuard;
 use Sunrice\Tickets\People;
@@ -40,28 +42,29 @@ final class Colleagues
     {
         $super = config('sunrice-admin.super_admin_role', 'super-admin');
         $given = fn (Builder $permissions): Builder => $permissions->where('name', StaffPermission::Answer->value);
-        $user = new (app(Panel::class)->getUserModel());
+        $people = app(AccountGuard::class)->notLocked(app(Panel::class)->getUserModel()::query());
         // Whoever could be one. Their permissions then say whether they are.
-        $ids = [
-            ...self::having($user, 'permissions', $given),
-            ...self::having($user, 'roles', fn (Builder $role): Builder => $role->where('name', $super)->orWhereHas('permissions', $given)),
-        ];
-        $people = app(AccountGuard::class)->notLocked($user->newQuery())->with(['permissions', 'roles.permissions'])->whereKey(array_unique($ids))->get();
+        $people = $people->with(['permissions', 'roles.permissions'])->whereKey([
+            ...self::having($people->getRelation('permissions'), $given),
+            ...self::having($people->getRelation('roles'), fn (Builder $role): Builder => $role->where('name', $super)->orWhereHas('permissions', $given)),
+        ])->get();
 
         return $people->filter(StaffPermission::Answer->isFor(...))->mapWithKeys(fn (Model $person): array => [People::id($person) => People::name($person)])->sort(SORT_NATURAL | SORT_FLAG_CASE)->all();
     }
 
     /**
-     * @param  'permissions'|'roles'  $relation  of the user model
+     * @param  Relation<*, *, *>  $given  the roles or the permissions of people
      * @param  Closure(Builder<Model>): Builder<Model>  $which
-     * @return list<mixed> the ids of who has one of these
+     * @return array<mixed> the ids of who has one of these
      */
-    private static function having(Model $user, string $relation, Closure $which): array
+    private static function having(Relation $given, Closure $which): array
     {
-        $given = $user->{$relation}();
+        if (! $given instanceof MorphToMany) {
+            return [];
+        }
+        $ids = $which($given->getRelated()->newQuery())->pluck($given->getRelated()->getKeyName());
 
         return $given->newPivotStatement()->where($given->getMorphType(), $given->getMorphClass())
-            ->whereIn($given->getRelatedPivotKeyName(), $which($given->getRelated()->newQuery())->pluck($given->getRelated()->getKeyName()))
-            ->pluck($given->getForeignPivotKeyName())->all();
+            ->whereIn($given->getRelatedPivotKeyName(), $ids)->pluck($given->getForeignPivotKeyName())->all();
     }
 }

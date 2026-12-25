@@ -226,6 +226,6 @@ it('looks at the different authors, and not at every message', function () {
     DB::listen(function ($query) use (&$asked): void {
         str_contains($query->sql, 'support_messages') && $asked[] = $query->sql;
     });
-    expect(app(Conversation::class)->leftBehind())->toBe([])->and($asked)->toHaveCount(1)
-        ->and($asked[0])->toContain('from (select distinct');
+    expect(app(Conversation::class)->leftBehind())->toBe([])->and($asked)->toHaveCount(2)
+        ->and($asked[0])->toContain('from (select distinct')->and($asked[1])->toContain('where 0 = 1'); // Nobody is missing.
 });
