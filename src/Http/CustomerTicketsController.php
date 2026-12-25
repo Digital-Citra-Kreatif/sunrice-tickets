@@ -78,11 +78,13 @@ final class CustomerTicketsController
     public function show(Request $request, int $ticket): Response
     {
         $found = $this->tickets->find($request->user(), $ticket);
+        [$messages, $older] = $this->tickets->messages($found, $request->integer('messages'));
 
         return Inertia::render('Tickets/Help/Show', [
             'url' => self::url('index'),
             'ticket' => [...self::row($found), 'takesReplies' => $found->takesReplies()],
-            'messages' => self::said($this->tickets->messages($found), $request->user()),
+            'messages' => self::said($messages, $request->user()),
+            'older' => $older,
             'limits' => ['body' => Conversation::BODY, 'files' => TicketFiles::limits()],
             'impersonating' => $this->impersonation->active(),
         ]);

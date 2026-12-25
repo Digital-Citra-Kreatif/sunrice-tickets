@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use PHPUnit\Framework\AssertionFailedError;
@@ -99,9 +98,9 @@ it('notices when something of staff gets out', function (Closure $fault, string 
 })->with([
     'the notes' => [fn () => app()->instance(CustomerTickets::class, new class extends CustomerTickets
     {
-        public function messages(Ticket $ticket): Collection
+        public function messages(Ticket $ticket, int $most = 0): array
         {
-            return $ticket->messages()->orderBy('id')->get();
+            return Message::latest($ticket->messages(), $most);
         }
     }), 'as', 'shows it'],
     'a file by its number alone' => [fn () => app()->instance(CustomerTickets::class, new class extends CustomerTickets

@@ -67,15 +67,15 @@ class CustomerTickets
     }
 
     /**
-     * What they read in a ticket they see, the oldest first. The ids are for
+     * What they read in a ticket they see, as Message::latest() gives it. The ids are for
      * the files, and never go out: a gap between two would show that there is
      * a note.
      *
-     * @return Collection<int, Message>
+     * @return array{Collection<int, Message>, int|null}
      */
-    public function messages(Ticket $ticket): Collection
+    public function messages(Ticket $ticket, int $most = 0): array
     {
-        return $ticket->messages()->whereIn('kind', Kind::forCustomers())->with('files')->orderBy('id')->get(['id', 'author_id', 'kind', 'body', 'created_at']);
+        return Message::latest($ticket->messages()->whereIn('kind', Kind::forCustomers()), $most, ['id', 'author_id', 'kind', 'body', 'created_at']);
     }
 
     /** A file in a ticket they see, with a message they read. */

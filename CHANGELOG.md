@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **An answer is told also when staff close the ticket right after it.** The customer still gets the mail, which says that the ticket is closed and how to go on. When the customer closed it, or wrote again, there is none.
+- **A long ticket** opens with its last 100 messages, and a button shows older ones, for customers and staff.
+- `tickets:tick` and the list of colleagues read far fewer rows.
+- A `config/sunrice-tickets.php` with only some of the keys keeps the defaults of the others.
+- Composer refuses `sunrice/account` below 0.3.16. Update both together: `composer update sunrice/tickets sunrice/account`.
+- "Send, then the next one" can only be pressed when there is an answer, as "Send answer". Under the answer it now says "Can be read by", and the label of an internal note is easier to read.
+- The README says how to remove the package.
+
 ## 0.1.0 (2026-12-25)
 
 The first release: support tickets between the customers and the staff of an app on Sunrice SaaS.

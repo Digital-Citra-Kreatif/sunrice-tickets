@@ -19,7 +19,7 @@ Support tickets for apps on [Sunrice SaaS](https://github.com/Digital-Citra-Krea
 
 ## Requirements
 
-PHP 8.4, Laravel 13, [`sunrice/admin`](https://packagist.org/packages/sunrice/admin) and [`sunrice/saas`](https://packagist.org/packages/sunrice/saas) 0.4.3 or later, with [`sunrice/account`](https://packagist.org/packages/sunrice/account) for the sign-in of customers. PHP needs GD or Imagick for pictures. MySQL or MariaDB for an app with customers. No Node: the pages come built.
+PHP 8.4, Laravel 13, [`sunrice/admin`](https://packagist.org/packages/sunrice/admin) and [`sunrice/saas`](https://packagist.org/packages/sunrice/saas) 0.4.3 or later, with [`sunrice/account`](https://packagist.org/packages/sunrice/account) 0.3.16 or later for the sign-in of customers. PHP needs GD or Imagick for pictures. MySQL or MariaDB for an app with customers. No Node: the pages come built.
 
 Tickets are between customers and staff, so they exist in multi-tenant only.
 
@@ -199,6 +199,8 @@ For another disk or size:
 php artisan vendor:publish --tag=tickets-config
 ```
 
+What you leave out of that file keeps its default.
+
 ## The test of your app
 
 `Isolation::panel()` of Sunrice SaaS tries every page of the customer panel, and fails for one it has no case for. This package tests its own pages, so say that they are covered:
@@ -220,6 +222,14 @@ Isolation::make()
 - **Permissions of your own** can't begin with `tickets.`: the staff panel then doesn't start, and says why.
 - **Single tenant:** set back to it, the app has no tickets, and keeps the ones there are.
 - Not there: chat, answering by mail, articles, scores, an API and tools for AI agents.
+
+## Removing it
+
+1. Take `Tickets::staff()` out of the staff panel, so `Saas::staff($panel)` stays, and `TicketsCustomerPlugin` out of the customer panel. Do this first: without the package, a panel that still names it stops every page and command.
+2. `composer remove sunrice/tickets`
+3. Delete `public/vendor/sunrice-tickets`, and `config/sunrice-tickets.php` if you published it.
+
+The tables `support_tickets`, `support_messages` and `support_files` stay, and so do the files in the folder `support` of the private disk. From then on nothing empties the tickets of a person who is removed. If you don't need them any more, delete both: the tables in the order files, messages, tickets.
 
 ## Security
 

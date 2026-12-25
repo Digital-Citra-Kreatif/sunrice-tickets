@@ -1,6 +1,8 @@
 import { t } from '@imajiner/admin-sdk';
-import { Badge, Card } from '@imajiner/admin-sdk/ui';
+import { Badge, Button, Card } from '@imajiner/admin-sdk/ui';
+import { router } from '@inertiajs/react';
 import { FileText, Headset, LockKeyhole } from 'lucide-react';
+import { useState } from 'react';
 import { time } from './ticket';
 
 /** A customer is never sent a note, nor an id: a gap between two would show that there is one. */
@@ -11,11 +13,17 @@ const colours = { customer: '', staff: 'tickets:bg-muted/60', note: 'tickets:bg-
 /**
  * What staff wrote says so, by the side: a customer can take any name, also that of the brand.
  *
- * The oldest first. `files`: the address where the files are. `isNew`: what came in since the page was read.
+ * The oldest first. `older`: how many to ask for to see older ones, null when these are all. `files`: the address where the files are. `isNew`: what came in since the page was read.
  */
-export function Conversation({ messages, files, isNew = () => false }: { messages: Message[]; files: string; isNew?: (message: Message) => boolean }) {
+export function Conversation({ messages, older, files, isNew = () => false }: { messages: Message[]; older: number | null; files: string; isNew?: (message: Message) => boolean }) {
+    const [loading, setLoading] = useState(false);
+    const load = () => router.reload({ data: { messages: older }, only: ['messages', 'older'], replace: true, onStart: () => setLoading(true), onFinish: () => setLoading(false) });
+
     return (
         <Card className="tickets:gap-0 tickets:overflow-hidden tickets:py-0">
+            {older !== null && (
+                <div className="tickets:border-b tickets:border-border tickets:p-2 tickets:text-center"><Button variant="ghost" size="sm" disabled={loading} onClick={load}>{t('Show older messages')}</Button></div>
+            )}
             <ol className="tickets:divide-y tickets:divide-border">
                 {messages.map((message, index) => (
                     <li key={message.id ?? index} className={`tickets:px-4 tickets:py-4 tickets:sm:px-6 ${colours[message.side]}`}>
@@ -23,7 +31,7 @@ export function Conversation({ messages, files, isNew = () => false }: { message
                             <span className="tickets:flex tickets:min-w-0 tickets:flex-wrap tickets:items-center tickets:gap-x-2 tickets:gap-y-1">
                                 <span className="tickets:font-medium tickets:[overflow-wrap:anywhere]">{message.name}</span>
                                 {message.side === 'staff' && <Badge variant="outline"><Headset aria-hidden="true" />{t('Our team')}</Badge>}
-                                {message.side === 'note' && <Badge variant="warning"><LockKeyhole aria-hidden="true" />{t('Internal note')}</Badge>}
+                                {message.side === 'note' && <Badge variant="warning" className="tickets:text-amber-800 tickets:dark:text-amber-300"><LockKeyhole aria-hidden="true" />{t('Internal note')}</Badge>}
                                 {isNew(message) && <Badge>{t('New')}</Badge>}
                             </span>
                             <time dateTime={message.at} className="tickets:text-[0.8125rem] tickets:text-muted-foreground">{time(message.at)}</time>

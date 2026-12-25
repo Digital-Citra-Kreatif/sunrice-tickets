@@ -296,9 +296,12 @@ final class Conversation
             return [];
         }
         $gone = fn (string $column) => fn (Query $people) => $people->from($person->getTable())->whereColumn($person->getQualifiedKeyName(), $column);
+        // The different authors first, which the index has: there are far fewer than messages.
+        $authors = Message::query()->where('kind', Kind::Customer)->distinct()->select('author_id');
+        $left = fn (Query $messages) => $messages->from('support_messages')->whereColumn('support_messages.author_id', 'authors.author_id')->where('kind', Kind::Customer)->whereNotNull('body');
         $missing = [
             ...Ticket::query()->whereNotNull('subject')->whereNotExists($gone('support_tickets.opener_id'))->distinct()->get(['opener_id'])->map(fn (Ticket $ticket): int => $ticket->opener_id),
-            ...Message::query()->where('kind', Kind::Customer)->whereNotNull('body')->whereNotExists($gone('support_messages.author_id'))->distinct()->get(['author_id'])->map(fn (Message $message): int => $message->author_id),
+            ...Message::query()->fromSub($authors, 'authors')->whereNotExists($gone('authors.author_id'))->whereExists($left)->get(['author_id'])->map(fn (Message $message): int => $message->author_id),
         ];
         $known = Cache::get(self::MISSING);
         $since = [];
@@ -347,8 +350,11 @@ final class Conversation
     {
         return $this->write($files, function (Closure $keep) use ($actor, $ticket, $change): bool {
             self::lock($actor, $ticket->workspace_id);
+            $changed = $change($this->tickets->find($actor, $ticket->id, lock: true), $keep);
+            // Who writes or closes it has seen our answer. With the lock, so it is never the mail of a later one that isn't sent.
+            TellAbout::outdate(Occasion::Answered, $ticket->id);
 
-            return $change($this->tickets->find($actor, $ticket->id, lock: true), $keep);
+            return $changed;
         });
     }
 

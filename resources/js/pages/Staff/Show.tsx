@@ -17,6 +17,7 @@ interface Props {
     filters: Filters;
     ticket: Ticket & { assigneeId: number | null };
     messages: Said[];
+    older: number | null;
     /** Null: the account is gone. */
     customer: Person | null;
     workspace: { name: string; url: string | null } | null;
@@ -43,7 +44,7 @@ export default function StaffShow(props: Props) {
     return <Desk key={props.ticket.id} {...props} />;
 }
 
-function Desk({ url, filters, ticket, messages, customer, workspace, owner, plan, readers, others, next, colleagues, categories, limits, removed, may, impersonating }: Props) {
+function Desk({ url, filters, ticket, messages, older, customer, workspace, owner, plan, readers, others, next, colleagues, categories, limits, removed, may, impersonating }: Props) {
     useBreadcrumbs([{ label: t('Tickets'), href: address(url, filters) }, { label: `#${ticket.id}` }]);
     const at = (page: string) => address(`${url}/${ticket.id}${page}`, filters);
     // What was there when they began to read. What came later is marked, and has to be shown once before an answer goes out.
@@ -55,8 +56,8 @@ function Desk({ url, filters, ticket, messages, customer, workspace, owner, plan
     const note = useForm({ note: '' });
     const closing = useForm({});
     const problems = { ...answer.errors, ...closing.errors } as Record<string, string | undefined>;
-    const wrong = problem(answer.data.files, limits.files) !== undefined;
     const disabled = !may.answer || impersonating;
+    const unready = answer.processing || disabled || answer.data.body.trim() === '' || problem(answer.data.files, limits.files) !== undefined;
     useUnsavedChanges(answer.data.body.trim() !== '' || answer.data.files.length > 0 || note.data.note.trim() !== '');
 
     const refused = (errors: Record<string, string>) => setWarned(errors.seen !== undefined);
@@ -110,7 +111,7 @@ function Desk({ url, filters, ticket, messages, customer, workspace, owner, plan
             {impersonating && <OnlyLooking />}
             <div className="tickets:grid tickets:grid-cols-1 tickets:items-start tickets:gap-6 tickets:xl:grid-cols-[minmax(0,1fr)_20rem]">
                 <div className="tickets:flex tickets:min-w-0 tickets:flex-col tickets:gap-6">
-                    <Conversation messages={messages} files={`${url}/${ticket.id}/files`} isNew={({ id = 0 }) => id > read} />
+                    <Conversation messages={messages} older={older} files={`${url}/${ticket.id}/files`} isNew={({ id = 0 }) => id > read} />
                     {problems.seen && <Warning alert>{problems.seen}</Warning>}
                     {removed && <Warning>{t('What was in this ticket is removed, so nothing can be added.')}</Warning>}
                     {!removed && readers.length === 0 && <Warning>{t('Nobody of the customer\'s side can read this ticket any more, so it can\'t be answered.')}</Warning>}
@@ -118,14 +119,14 @@ function Desk({ url, filters, ticket, messages, customer, workspace, owner, plan
                         <form onSubmit={(event) => { event.preventDefault(); send(next !== null); }}>
                             <Card>
                                 <CardContent className="tickets:grid tickets:gap-5">
-                                    <Field id="body" label={t('Answer to the customer')} error={answer.errors.body} help={t('Read by: :names', { names: readers.join(', ') })}>
+                                    <Field id="body" label={t('Answer to the customer')} error={answer.errors.body} help={t('Can be read by: :names', { names: readers.join(', ') })}>
                                         <Textarea id="body" required rows={6} maxLength={limits.body} value={answer.data.body} aria-invalid={answer.errors.body !== undefined} onChange={(e: ChangeEvent<HTMLTextAreaElement>) => answer.setData('body', e.target.value)} />
                                     </Field>
                                     <Files form={answer} limits={limits.files} />
                                 </CardContent>
                                 <CardFooter className="tickets:flex-wrap tickets:gap-2">
-                                    {next !== null && <Button type="submit" className="tickets:max-sm:w-full" disabled={answer.processing || disabled || wrong}>{t('Send, then the next one')}<ArrowRight aria-hidden="true" /></Button>}
-                                    <Button type={next === null ? 'submit' : 'button'} variant={next === null ? 'default' : 'outline'} className="tickets:max-sm:w-full" disabled={answer.processing || disabled || wrong || (next !== null && answer.data.body.trim() === '')} onClick={next === null ? undefined : () => send(false)}>{t('Send answer')}</Button>
+                                    {next !== null && <Button type="submit" className="tickets:max-sm:w-full" disabled={unready}>{t('Send, then the next one')}<ArrowRight aria-hidden="true" /></Button>}
+                                    <Button type={next === null ? 'submit' : 'button'} variant={next === null ? 'default' : 'outline'} className="tickets:max-sm:w-full" disabled={unready} onClick={next === null ? undefined : () => send(false)}>{t('Send answer')}</Button>
                                 </CardFooter>
                             </Card>
                         </form>

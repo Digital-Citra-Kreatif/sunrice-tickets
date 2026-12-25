@@ -24,6 +24,9 @@
         "pestphp/pest-plugin-laravel": "^4.1",
         "sunrice/account": "^0.3.16"
     },
+    "conflict": {
+        "sunrice/account": "<0.3.16"
+    },
     "autoload": {
         "psr-4": {
             "Sunrice\\Tickets\\": "src/"

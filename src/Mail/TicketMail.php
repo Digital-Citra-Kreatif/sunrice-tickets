@@ -10,6 +10,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Sunrice\Admin\Support\PanelLocale;
 use Sunrice\Saas\Mail\CustomerMail;
 use Sunrice\Tickets\Closing;
+use Sunrice\Tickets\State;
 use Sunrice\Tickets\Ticket;
 
 /**
@@ -56,9 +57,15 @@ final class TicketMail extends CustomerMail
             Occasion::Answered => $this->message(__('We answered ticket #:id', $id))->line(__('Open the ticket to read our answer.')),
             Occasion::Closing => $this->closing(),
         };
+        // Closed since the answer: there is no other mail about that, so this one says how to go on.
+        $closed = $this->occasion === Occasion::Answered ? Ticket::query()->where('state', State::Closed)->find($this->ticket) : null;
 
         return $mail->action(__('Open the ticket'), $this->url('tickets.show', ['ticket' => $this->ticket], ...($this->occasion->isForStaff() ? ['admin'] : [])))
-            ->line(__('We don\'t read replies to this email. Write in the ticket instead.'));
+            ->line(match ($closed?->takesReplies()) {
+                null => __('We don\'t read replies to this email. Write in the ticket instead.'),
+                true => __('This ticket is closed. Do you still need help? Write in the ticket, and it opens again. We don\'t read replies to this email.'),
+                false => __('This ticket is closed. Do you still need help? Open a new one. We don\'t read replies to this email.'),
+            });
     }
 
     private function closing(): MailMessage

@@ -8,9 +8,9 @@ import { Files, problem, type FileLimits } from '../../files';
 import { Field, OnlyLooking } from '../../form';
 import { State, subject, type Ticket } from '../../ticket';
 
-interface Props { url: string; ticket: Ticket & { takesReplies: boolean }; messages: Message[]; limits: { body: number; files: FileLimits | null }; impersonating: boolean }
+interface Props { url: string; ticket: Ticket & { takesReplies: boolean }; messages: Message[]; older: number | null; limits: { body: number; files: FileLimits | null }; impersonating: boolean }
 
-export default function HelpShow({ url, ticket, messages, limits, impersonating }: Props) {
+export default function HelpShow({ url, ticket, messages, older, limits, impersonating }: Props) {
     useBreadcrumbs([{ label: t('Help'), href: url }, { label: `#${ticket.id}` }]);
     const closing = useForm({});
 
@@ -22,12 +22,12 @@ export default function HelpShow({ url, ticket, messages, limits, impersonating 
                     <Button variant="outline" disabled={closing.processing || impersonating} onClick={() => closing.post(`${url}/${ticket.id}/close`, { preserveScroll: true })}><Check aria-hidden="true" />{t('Mark as done')}</Button>
                 )} />
             {impersonating && <OnlyLooking />}
-            <Conversation messages={messages} files={`${url}/${ticket.id}/files`} />
+            <Conversation messages={messages} older={older} files={`${url}/${ticket.id}/files`} />
             {ticket.takesReplies
                 ? <Reply url={`${url}/${ticket.id}/reply`} closed={ticket.state === 'closed'} limits={limits} disabled={impersonating} />
                 : (
                     <div className="tickets:flex tickets:flex-wrap tickets:items-center tickets:justify-between tickets:gap-3 tickets:text-sm tickets:text-muted-foreground">
-                        <p>{t('This ticket was closed a while ago. Do you still need help?')}</p>
+                        <p>{t('This ticket is closed. Do you still need help?')}</p>
                         <Button variant="outline" asChild><Link href={`${url}/new`}>{t('Open a new ticket')}</Link></Button>
                     </div>
                 )}

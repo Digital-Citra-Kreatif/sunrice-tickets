@@ -18,6 +18,7 @@ use Sunrice\Saas\Workspaces\Role;
 use Sunrice\Saas\Workspaces\Workspace;
 use Sunrice\Saas\Workspaces\Workspaces;
 use Sunrice\Tickets\Conversation;
+use Sunrice\Tickets\Staff\Colleagues;
 use Sunrice\Tickets\Tests\BareTestCase;
 use Sunrice\Tickets\Tests\Concurrency\ConcurrencyTestCase;
 use Sunrice\Tickets\Tests\Sales;
@@ -79,9 +80,16 @@ function ticket(User $opener, ?Workspace $workspace = null, string $subject = 'E
     return app(Conversation::class)->open($opener, ['workspace_id' => $workspace?->id, 'subject' => $subject, 'body' => $body, 'files' => $files]);
 }
 
+/** What is looked up once for each request is looked up again. */
+function nextRequest(): void
+{
+    app()->forgetInstance(Colleagues::class);
+}
+
 /** A customer may have been here before, and in their panel nobody has a permission. */
 function inTheOffice(): void
 {
+    nextRequest();
     app()->instance(Panel::class, Panels::default());
     app('auth')->shouldUse('web');
 }
@@ -132,6 +140,7 @@ function note(Ticket $ticket, string $body): void
 /** Somebody in the panel of staff. */
 function desk(User $staff): mixed
 {
+    nextRequest();
     app('auth')->forgetGuards();
 
     return test()->actingAs($staff, 'web');
