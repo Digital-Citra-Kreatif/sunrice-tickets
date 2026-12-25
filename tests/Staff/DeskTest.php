@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Spatie\Permission\Models\Role;
 use Sunrice\Admin\Activity\Activity;
@@ -205,6 +206,39 @@ it('offers colleagues who may answer now', function () {
     ]);
 });
 
+it('looks colleagues up once for a page, and only among who has the permission', function () {
+    Role::findOrCreate('desk')->givePermissionTo('sunrice.access', 'tickets.view', 'tickets.answer');
+    $sara = user('Sara')->assignRole('desk');
+    $asked = [];
+    DB::listen(function ($query) use (&$asked): void {
+        str_contains($query->sql, 'model_has_') && $asked[] = $query->sql;
+    });
+    expect(array_column(($this->page)('?who=nobody')['colleagues'], 'id'))->toBe([$this->rina->id, $sara->id]);
+    $lookups = array_filter($asked, fn (string $sql): bool => preg_match('/^select .model_id. from .model_has_/', $sql) === 1);
+    expect($lookups)->toHaveCount(2)->and(array_filter($asked, fn (string $sql): bool => str_contains($sql, 'exists (select * from "model_has_') || str_contains($sql, 'exists (select * from `model_has_')))->toBe([]);
+});
+
+it('shows the last hundred messages, and older ones when they are asked for', function () {
+    $row = fn (int $number, Kind $kind): array => ['ticket_id' => $this->ticket->id, 'author_id' => $this->ana->id, 'kind' => $kind->value, 'body' => "{$kind->value} {$number}", 'created_at' => now()];
+    DB::table('support_messages')->insert(array_map(fn (int $number): array => $row($number, Kind::Customer), range(2, 100)));
+    DB::table('support_messages')->insert($row(1, Kind::Note));
+    $shown = fn (array $page): array => [count($page['messages']), $page['messages'][0]['body'], end($page['messages'])['body'], $page['older']];
+    $help = fn (string $query = ''): array => props(customer($this->ana)->get("/app/tickets/{$this->ticket->id}{$query}"));
+
+    expect($shown(($this->page)()))->toBe([100, 'customer 2', 'note 1', 200])
+        ->and($shown(($this->page)('?messages=200')))->toBe([101, 'It stops at half.', 'note 1', null])
+        ->and($shown($help()))->toBe([100, 'It stops at half.', 'customer 100', null]); // Nothing tells that there is a note.
+
+    DB::table('support_messages')->insert(array_map(fn (int $number): array => $row($number, Kind::Customer), range(101, 201)));
+    expect($shown($help()))->toBe([100, 'customer 102', 'customer 201', 200])
+        ->and($shown($help('?messages=200')))->toBe([200, 'customer 2', 'customer 201', 300])
+        ->and($shown($help('?messages=300')))->toBe([201, 'It stops at half.', 'customer 201', null]);
+    foreach (['-1', 'x', str_repeat('9', 30)] as $odd) {
+        expect(end($help("?messages={$odd}")['messages'])['body'])->toBe('customer 201');
+    }
+    ($this->answer)()->assertSessionHasNoErrors();
+});
+
 it('says who it is about, with the plan of the owner, and of the person for an own ticket', function () {
     Sales::plan($this->olga, 'Studio');
     Sales::plan($this->ana, 'Starter');
@@ -257,3 +291,9 @@ it('isn\'t there at an address that isn\'t one', function (string $id) {
     desk($this->rina)->post("/admin/tickets/{$id}/answer", ['body' => 'x', 'seen' => 1])->assertNotFound();
     desk($this->rina)->get('/admin/tickets/999999')->assertNotFound();
 })->with(['0', '-1', '1abc', str_repeat('9', 18), str_repeat('9', 40)]);
+
+it('has two buttons that wait for an answer to send, and a label for a note that can be read', function () {
+    $pages = __DIR__.'/../../resources/js';
+    expect(substr_count((string) file_get_contents("{$pages}/pages/Staff/Show.tsx"), 'disabled={unready}'))->toBe(2)
+        ->and((string) file_get_contents("{$pages}/conversation.tsx"))->toMatch('~<Badge variant="warning" className="tickets:text-amber-800 ~');
+});

@@ -227,7 +227,7 @@ describe('what a page is sent', function () {
 
         expect($own('/app/tickets'))->toEqual(['url' => '/app/tickets', 'tickets' => ['rows' => [$row], 'total' => 1, 'page' => 1, 'pages' => 1, 'previous' => null, 'next' => null]])
             ->and($own('/app/tickets/new'))->toEqual(['url' => '/app/tickets', 'workspaces' => [['id' => $this->bakery->id, 'name' => 'Bakery', 'reader' => 'Olga']], 'categories' => [], 'intro' => 'We answer on weekdays.', 'limits' => ['subject' => 150, 'body' => 10_000, 'files' => $files], 'impersonating' => false])
-            ->and($own("/app/tickets/{$ticket->id}"))->toEqual(['url' => '/app/tickets', 'ticket' => [...$row, 'takesReplies' => true], 'limits' => ['body' => 10_000, 'files' => $files], 'impersonating' => false, 'messages' => [
+            ->and($own("/app/tickets/{$ticket->id}"))->toEqual(['url' => '/app/tickets', 'ticket' => [...$row, 'takesReplies' => true], 'limits' => ['body' => 10_000, 'files' => $files], 'impersonating' => false, 'older' => null, 'messages' => [
                 ['side' => 'customer', 'name' => 'You', 'body' => 'It stops at half.', 'files' => [['id' => $picture, 'kind' => 'jpg'], ['id' => $pdf, 'kind' => 'pdf']], 'at' => now()->toIso8601ZuluString()],
                 ['side' => 'staff', 'name' => 'Acme', 'body' => 'Try again now.', 'files' => [], 'at' => now()->toIso8601ZuluString()],
             ]]);

@@ -69,7 +69,7 @@ final class StaffTicketsController
         $filters = self::filters($request);
         $workspace = $found->workspace_id === null ? null : Workspace::query()->find($found->workspace_id);
         $owner = $found->workspace_id === null ? $found->opener_id : $workspace->owner_id ?? $found->owner_id;
-        $messages = $found->messages()->with('files')->orderBy('id')->get();
+        [$messages, $older] = Message::latest($found->messages(), $request->integer('messages'));
         $people = People::find([$found->opener_id, $owner, ...$messages->map(fn (Message $message): int => $message->author_id)->all()]);
         $colleagues = Colleagues::answering();
 
@@ -83,6 +83,7 @@ final class StaffTicketsController
                 'files' => $message->files->map(fn (Attachment $file): array => ['id' => $file->id, 'kind' => $file->kind])->all(),
                 'at' => $message->created_at->toIso8601ZuluString(),
             ])->all(),
+            'older' => $older,
             'customer' => self::person($people[$found->opener_id] ?? null, $staff),
             'workspace' => $workspace === null ? null : ['name' => Unseen::clean($workspace->name), 'url' => self::link($staff, 'saas.workspaces', ['workspace' => $workspace->id])],
             'owner' => $owner === $found->opener_id ? null : self::person($people[$owner ?? 0] ?? null, $staff),

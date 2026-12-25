@@ -31,8 +31,7 @@ final class TellAbout implements ShouldQueue
 
     public function __construct(private readonly Occasion $occasion, private readonly int $ticket)
     {
-        Cache::add($key = self::key($occasion->value, $ticket), 0, now()->addDay());
-        $this->number = (int) Cache::increment($key);
+        $this->number = self::outdate($occasion, $ticket);
         $next = $occasion === Occasion::Replied ? Cache::get(self::key('next', $ticket)) : null;
         is_numeric($next) && $this->delay(now()->setTimestamp((int) $next)); // Redis gives a number back as text.
     }
@@ -49,6 +48,14 @@ final class TellAbout implements ShouldQueue
             Cache::put(self::key('next', $this->ticket), $next->getTimestamp(), $next);
         }
         Notification::send($people, new TicketMail($this->occasion, $ticket, $this->number));
+    }
+
+    /** Whatever waits about this says nothing any more. Gives the number of the next one. */
+    public static function outdate(Occasion $occasion, int $ticket): int
+    {
+        Cache::add($key = self::key($occasion->value, $ticket), 0, now()->addDay());
+
+        return (int) Cache::increment($key);
     }
 
     /** It couldn't be queued: one that waits already says it after all. */

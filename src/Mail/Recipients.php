@@ -38,7 +38,8 @@ class Recipients
             Occasion::Opened => $ticket->state === State::Open ? $this->desk() : [],
             Occasion::Replied => $ticket->state === State::Open ? ($this->assignee($ticket) ?: $this->desk()) : [],
             Occasion::Assigned => $ticket->state !== State::Closed ? $this->assignee($ticket) : [],
-            Occasion::Answered => $ticket->state === State::Answered ? $this->customers($ticket) : [],
+            // Also when it is closed since: a customer who did that themselves has outdated the mail.
+            Occasion::Answered => $ticket->state !== State::Open && ! $ticket->isRemoved() ? $this->customers($ticket) : [],
             Occasion::Closing => $ticket->state === State::Answered && $ticket->warned_at !== null ? $this->customers($ticket) : [],
         };
     }

@@ -11,12 +11,15 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 use Sunrice\Account\Events\Anonymized;
 use Sunrice\Admin\Panel;
+use Sunrice\Admin\Support\PackageConfig;
+use Sunrice\Tickets\Staff\Colleagues;
 
 final class TicketsServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->mergeConfigFrom(__DIR__.'/../config/sunrice-tickets.php', 'sunrice-tickets');
+        PackageConfig::merge($this->app, __DIR__.'/../config/sunrice-tickets.php', 'sunrice-tickets'); // A file of the app needn't have every key.
+        $this->app->scoped(Colleagues::class);
         // Made last, so the other tables are there too.
         $this->app->scoped(Tickets::READY, fn (): bool => Schema::hasTable('support_files'));
     }

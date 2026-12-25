@@ -81,6 +81,8 @@ function occasions(): array
         'an answer, and the workspace is gone' => [$and($answered, fn () => workspaces()->delete($this->olga, $this->bakery)), Occasion::Answered, []],
         'an answer, and the owner who wrote is one no more' => [$and(fn () => ($this->say)($this->olga), $answered, fn () => transfer($this->bakery, admit(user('Tom'), $this->bakery))), Occasion::Answered, ['ana']],
         'an answer, and the customer went on' => [$and($answered, fn () => ($this->say)($this->ana)), Occasion::Answered, []],
+        'an answer, and staff closed it' => [$and($answered, fn () => app(Conversation::class)->finish($this->ticket, $this->ticket->messages()->max('id'))), Occasion::Answered, ['ana']],
+        'an answer, and what was in it is removed' => [$and(fn () => ($this->say)($this->olga), $answered, fn () => app(Conversation::class)->forget($this->ana->id)), Occasion::Answered, []],
         'an answer, and tickets are off' => [$and($answered, fn () => settings(['tickets' => false])), Occasion::Answered, []],
         'the end that comes' => [$and($answered, $warned), Occasion::Closing, ['ana']],
         'the end that comes, and the customer replied' => [$and($answered, $warned, fn () => ($this->say)($this->ana)), Occasion::Closing, []],
@@ -336,6 +338,41 @@ it('asks once more when the mail itself waited', function () {
     [$first, $second] = [$mail(), $mail()];
     expect([$first->shouldSend($this->ana), $second->shouldSend($this->ana)])->toBe([false, true]);
 });
+
+it('tells of an answer when staff closed the ticket before a slow queue came to it, and not when the customer did', function (Closure $meanwhile, array $to) {
+    $work = slowQueue();
+    answer($this->ticket);
+    $meanwhile->call($this);
+    $work();
+    expect(($this->to)())->toBe($to);
+})->with(function () {
+    $finish = fn () => app(Conversation::class)->finish($this->ticket, $this->ticket->messages()->max('id'));
+    $close = fn () => app(Conversation::class)->close($this->ana, $this->ticket);
+
+    return [
+        'staff closed it' => [$finish, ['ana']],
+        'the customer closed it' => [$close, []],
+        'the customer closed it, and staff answered again' => [function () use ($close, $finish) {
+            $close->call($this);
+            answer($this->ticket);
+            $finish->call($this);
+        }, ['ana']],
+        'the customer wrote again, and staff closed it' => [function () use ($finish) {
+            ($this->say)($this->ana);
+            $finish->call($this);
+        }, []],
+    ];
+});
+
+it('says how to go on when the ticket is closed', function (int $days, string $says, string $not) {
+    settings(['reopenDays' => $days]);
+    slowQueue();
+    answer($this->ticket);
+    $lines = fn (): string => implode(' ', (new TicketMail(Occasion::Answered, $this->ticket, 1))->toMail()->outroLines);
+    expect($lines())->toBe('We don\'t read replies to this email. Write in the ticket instead.');
+    app(Conversation::class)->finish($this->ticket, $this->ticket->messages()->max('id'));
+    expect($lines())->toContain('This ticket is closed.')->toContain($says)->not->toContain($not);
+})->with(['it can be opened again' => [14, 'Write in the ticket', 'Open a new one'], 'it can\'t' => [0, 'Open a new one', 'Write in the ticket']]);
 
 it('keeps the mail that waits when a newer one can\'t be queued', function () {
     $work = slowQueue();

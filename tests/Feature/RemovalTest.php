@@ -220,3 +220,12 @@ it('empties nothing while there are no people at all', function () {
     $back(); // Half of the restore: the row of Ana isn't there yet, and the day only starts now.
     expect(hourly(24))->toBe([])->and(($this->files)())->toBe(3)->and(hourly(1))->toBe([1]);
 });
+
+it('looks at the different authors, and not at every message', function () {
+    $asked = [];
+    DB::listen(function ($query) use (&$asked): void {
+        str_contains($query->sql, 'support_messages') && $asked[] = $query->sql;
+    });
+    expect(app(Conversation::class)->leftBehind())->toBe([])->and($asked)->toHaveCount(2)
+        ->and($asked[0])->toContain('from (select distinct')->and($asked[1])->toContain('where 0 = 1'); // Nobody is missing.
+});
