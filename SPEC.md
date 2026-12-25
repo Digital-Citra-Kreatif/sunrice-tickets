@@ -281,7 +281,7 @@ return Tickets::staff(Saas::staff($panel)->path('admin'));
 $panel->path('app')->plugin(TicketsCustomerPlugin::make());
 ```
 
-Then `migrate`, `sunrice:assets`, and turn it on in Settings → Tickets. The scheduler runs `tickets:tick` every hour, in multi-tenant only. Until `migrate` has run, the pages are not found and the rest of the app works.
+Then `migrate`, `sunrice:assets`, and turn it on in Settings → Tickets. The scheduler runs `tickets:tick` every hour. In single tenant it only finishes the removal of a person. Until `migrate` has run, the pages are not found and the rest of the app works.
 
 ## 12. Not in version 1
 

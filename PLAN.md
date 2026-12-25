@@ -76,11 +76,11 @@ Files on both sides with the route that sends them, the five mails, `tickets:tic
 
 ## 5. Security review, phones, languages, README, release
 
-The review below by somebody who built none of it, and its fixes. Then the README, screenshots, changelog and version 0.1.0. Creating a public repository and publishing wait for the owner's word.
+The review below by somebody who built none of it, and its fixes. Then the README, screenshots, changelog and version 0.1.0. The owner agreed to a public repository and to publishing.
 
 **Accepted when**
 
-- [ ] Every point of the review has an answer: tried, what happened, fixed with a test or accepted with a reason.
+- [x] Every point of the review has an answer: tried, what happened, fixed with a test or accepted with a reason.
 - [x] All pages at 360 pixels, tablet and wide, light and dark, in both languages, with a long name, a long word, no tickets and many. Nothing is cut off and nothing scrolls sideways. All can be done with the keyboard.
 - [ ] The Indonesian texts are read aloud by somebody who speaks it, next to the voice guide.
 - [x] A new app gets it running with the README alone. That tells about `covered: ['tickets.*']` in `Isolation::panel()`, the scheduler, the queue and the disk.
