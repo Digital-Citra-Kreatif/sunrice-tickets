@@ -152,9 +152,8 @@ final class Conversation
     {
         $body = self::typed('body', $body);
         $files = TicketFiles::read(TicketFiles::sent($files));
-        $isNews = false;
 
-        $this->manage('answered', $ticket, function (Ticket $ticket, Closure $keep) use ($staff, $body, $seen, &$isNews): array {
+        $this->manage('answered', $ticket, function (Ticket $ticket, Closure $keep) use ($staff, $body, $seen): array {
             self::stillThere($ticket);
             self::upToDate($ticket, $seen, __('There is something new in this ticket. Read it, and send your answer again.'));
             $this->tickets->readers($ticket) !== [] || throw ValidationException::withMessages(['body' => __('Nobody of the customer\'s side can read this ticket any more.')]);
@@ -163,11 +162,12 @@ final class Conversation
             }
             $isNews = $ticket->state !== State::Answered || $ticket->turned_at->lessThan(now()->subMinutes(self::SAME_NEWS));
             $ticket->turn(State::Answered)->save();
-            $keep(self::add($ticket, $staff, $body, Kind::Staff));
+            $message = self::add($ticket, $staff, $body, Kind::Staff);
+            $keep($message);
+            $isNews && self::tell(Occasion::Answered, $ticket, $message->id);
 
             return [];
         }, $files);
-        $isNews && self::tell(Occasion::Answered, $ticket);
     }
 
     /** Between staff. Nothing else of the ticket changes. */
@@ -278,7 +278,7 @@ final class Conversation
             foreach ($own = $tickets->where('opener_id', $person) as $ticket) {
                 $ticket->state === State::Closed || $ticket->turn(State::Closed);
                 // Account removal must also work before the fields migration.
-                if ($ticket->fields !== null) {
+                if (isset($ticket->getAttributes()['fields'])) {
                     $ticket->fields = null;
                 }
                 $ticket->forceFill(['subject' => null])->save();
@@ -369,7 +369,10 @@ final class Conversation
             self::lock($actor, $ticket->workspace_id);
             $changed = $change($this->tickets->find($actor, $ticket->id, lock: true), $keep);
             // Who writes or closes it has seen our answer. With the lock, so it is never the mail of a later one that isn't sent.
-            TellAbout::seen($ticket->id);
+            $last = $ticket->messages()->where('kind', Kind::Staff)->latest('id')->lockForUpdate()->first(['id']);
+            if ($last !== null) {
+                TellAbout::seen($ticket->id, $last->id);
+            }
 
             return $changed;
         });
@@ -415,20 +418,20 @@ final class Conversation
      * After the transaction, and never a reason for it to fail: what was
      * written is there, and whoever reads an error sends it again.
      */
-    private static function tell(Occasion $occasion, Ticket $ticket): bool
+    private static function tell(Occasion $occasion, Ticket $ticket, ?int $answer = null): bool
     {
         $queued = true;
-        DB::afterCommit(function () use ($occasion, $ticket, &$queued): void {
-            $queued = self::queue($occasion, $ticket);
+        DB::afterCommit(function () use ($occasion, $ticket, $answer, &$queued): void {
+            $queued = self::queue($occasion, $ticket, $answer);
         });
 
         return $queued;
     }
 
-    private static function queue(Occasion $occasion, Ticket $ticket): bool
+    private static function queue(Occasion $occasion, Ticket $ticket, ?int $answer): bool
     {
-        return rescue(function () use ($occasion, $ticket): bool {
-            $mail = new TellAbout($occasion, $ticket->id);
+        return rescue(function () use ($occasion, $ticket, $answer): bool {
+            $mail = new TellAbout($occasion, $ticket->id, $answer);
             try {
                 dispatch($mail);
             } catch (Throwable $e) {

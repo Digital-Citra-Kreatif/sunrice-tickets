@@ -202,7 +202,7 @@ it('keeps a committed reply and file if cancelling the previous mail fails', fun
     $ticket = ticket($this->ana);
     answer($ticket);
     Cache::swap(Mockery::mock(Cache::getFacadeRoot())->makePartial());
-    Cache::shouldReceive('put')->withArgs(fn (string $key): bool => str_contains($key, ':seen:'))->once()->andThrow(new RuntimeException('Cache unavailable'));
+    Cache::shouldReceive('put')->withArgs(fn (string $key): bool => str_ends_with($key, ':seen'))->once()->andThrow(new RuntimeException('Cache unavailable'));
     app(Conversation::class)->reply($this->ana, $ticket->id, 'More', [pdf()]);
     $file = $ticket->messages()->where('body', 'More')->sole()->files()->sole();
     Storage::disk('local')->assertExists($file->path);
@@ -232,5 +232,45 @@ it('keeps the pending answer when a customer close rolls back', function () {
     app(Conversation::class)->close($this->ana, $ticket);
     DB::rollBack();
     Queue::pushed(TellAbout::class)->sole()->handle();
+    Notification::assertSentToTimes($this->ana, TicketMail::class, 1);
+});
+
+it('cancels an answer even when the customer closes before the staff queue callback', function () {
+    $ticket = ticket($this->ana);
+    Queue::fake([TellAbout::class]);
+    DB::transaction(function () use ($ticket) {
+        DB::transaction(fn () => DB::afterCommit(fn () => app(Conversation::class)->close($this->ana, $ticket)));
+        answer($ticket);
+    });
+    foreach (Queue::pushed(TellAbout::class) as $job) {
+        $job->handle();
+    }
+    Notification::assertNotSentTo($this->ana, TicketMail::class);
+    answer($ticket);
+    Queue::pushed(TellAbout::class)->last()->handle();
+    Notification::assertSentToTimes($this->ana, TicketMail::class, 1);
+});
+
+it('honors the customer closure after the original answer counter expires', function () {
+    $ticket = ticket($this->ana);
+    Queue::fake([TellAbout::class]);
+    answer($ticket);
+    $this->travel(20)->hours();
+    app(Conversation::class)->close($this->ana, $ticket);
+    $this->travel(5)->hours();
+    Queue::pushed(TellAbout::class)->sole()->handle();
+    Notification::assertNotSentTo($this->ana, TicketMail::class);
+});
+
+it('keeps a later answer current when an earlier dispatch fails late', function () {
+    $ticket = ticket($this->ana);
+    Queue::fake([TellAbout::class]);
+    answer($ticket);
+    $this->travel(2)->hours();
+    answer($ticket);
+    [$earlier, $later] = Queue::pushed(TellAbout::class)->all();
+    $earlier->takeBack();
+    expect(TellAbout::isOld(Occasion::Answered, $ticket->id, $earlier->number))->toBeTrue();
+    $later->handle();
     Notification::assertSentToTimes($this->ana, TicketMail::class, 1);
 });

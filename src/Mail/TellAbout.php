@@ -39,11 +39,14 @@ final class TellAbout implements ShouldQueue
 
     private ?string $identity = null;
 
-    public function __construct(private readonly Occasion $occasion, private readonly int $ticket)
+    public function __construct(private readonly Occasion $occasion, private readonly int $ticket, ?int $answer = null)
     {
         $this->tenant = app(Context::class)->tenant();
         $this->identity = (string) Str::uuid();
-        $this->number = self::outdate($occasion, $ticket);
+        $this->number = $answer ?? self::outdate($occasion, $ticket);
+        if ($answer !== null) {
+            self::remember(self::key($occasion->value, $ticket), $answer);
+        }
         $next = $occasion === Occasion::Replied ? Cache::get(self::key('next', $ticket)) : null;
         is_numeric($next) && $this->delay(now()->setTimestamp((int) $next)); // Redis gives a number back as text.
     }
@@ -87,22 +90,28 @@ final class TellAbout implements ShouldQueue
         app(Engine::class)->dispatch($this->occasion->key(), new TicketNotice($this->occasion, $ticket, $this->number, $identity, $people));
     }
 
-    /** Capture the answer under the ticket lock. A later answer has its own number. */
-    public static function seen(int $ticket): void
+    /** A customer has seen all answers through this message, including any whose job is still being queued. */
+    public static function seen(int $ticket, int $answer): void
     {
-        $key = self::key(Occasion::Answered->value, $ticket);
-        $number = rescue(fn () => Cache::get($key));
-        if (is_numeric($number)) {
-            DB::afterCommit(fn () => rescue(fn () => Cache::put("{$key}:seen:{$number}", true, now()->addDay())));
-        }
+        $key = self::key(Occasion::Answered->value, $ticket).':seen';
+        DB::afterCommit(fn () => rescue(fn () => self::remember($key, $answer)));
+    }
+
+    /** Commit callbacks can run in a different order from the ticket writes. */
+    private static function remember(string $key, int $answer): void
+    {
+        Cache::lock("{$key}:lock", 5)->block(1, function () use ($key, $answer): void {
+            $last = Cache::get($key);
+            if (! is_numeric($last) || (int) $last < $answer) {
+                Cache::put($key, $answer, now()->addDay());
+            }
+        });
     }
 
     /** Whatever waits about this says nothing any more. Gives the number of the next one. */
     public static function outdate(Occasion $occasion, int $ticket): int
     {
-        // A seen marker may outlive its counter.
-        $start = $occasion === Occasion::Answered ? (int) (microtime(true) * 1_000_000) : 0;
-        Cache::add($key = self::key($occasion->value, $ticket), $start, now()->addDay());
+        Cache::add($key = self::key($occasion->value, $ticket), 0, now()->addDay());
 
         return (int) Cache::increment($key);
     }
@@ -110,16 +119,22 @@ final class TellAbout implements ShouldQueue
     /** It couldn't be queued: one that waits already says it after all. */
     public function takeBack(): void
     {
-        Cache::forget(self::key($this->occasion->value, $this->ticket));
+        $key = self::key($this->occasion->value, $this->ticket);
+        Cache::lock("{$key}:lock", 5)->block(1, function () use ($key): void {
+            $last = Cache::get($key);
+            if (is_numeric($last) && (int) $last === $this->number) {
+                Cache::forget($key);
+            }
+        });
     }
 
     /** Whether the same happened again since. A cache that forgot it says no: rather two mails than none. */
     public static function isOld(Occasion $occasion, int $ticket, int $number): bool
     {
         $last = Cache::get($key = self::key($occasion->value, $ticket));
+        $seen = $occasion === Occasion::Answered ? Cache::get("{$key}:seen") : null;
 
-        return is_numeric($last) && ((int) $last > $number ||
-            ($occasion === Occasion::Answered && Cache::has("{$key}:seen:{$number}")));
+        return (is_numeric($last) && (int) $last > $number) || (is_numeric($seen) && (int) $seen >= $number);
     }
 
     private static function key(string $what, int $ticket): string

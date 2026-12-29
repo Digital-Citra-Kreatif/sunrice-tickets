@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Sunrice\Admin\Settings\SettingsStore;
 use Sunrice\Tickets\Ticket;
 use Sunrice\Tickets\Tickets;
@@ -46,10 +46,16 @@ it('leaves the rest of the app alone until migrate has run', function () {
 });
 
 it('waits for the fields migration on an existing installation', function () {
+    // SQLite rolls this back. ALTER TABLE would commit the test transaction on MySQL.
+    DB::statement('alter table support_tickets drop column fields');
     app()->forgetInstance(Tickets::READY);
-    Schema::swap(Mockery::mock(Schema::getFacadeRoot())->makePartial());
-    Schema::shouldReceive('hasColumn')->with('support_tickets', 'fields')->andReturnFalse();
     expect(Tickets::areOn())->toBeFalse();
-    $this->ana->delete();
-    expect($this->ticket->refresh()->isRemoved())->toBeTrue();
-});
+    $strict = Model::preventsAccessingMissingAttributes();
+    Model::preventAccessingMissingAttributes();
+    try {
+        $this->ana->delete();
+        expect($this->ticket->refresh()->isRemoved())->toBeTrue();
+    } finally {
+        Model::preventAccessingMissingAttributes($strict);
+    }
+})->skip(fn () => DB::getDriverName() !== 'sqlite', 'Requires transactional DDL.');
