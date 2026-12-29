@@ -7,6 +7,7 @@ namespace Sunrice\Tickets\Mail;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -73,6 +74,9 @@ final class TellAbout implements ShouldQueue
         // While upgrading an installation without the engine tables, keep
         // the original queue path. Never fall back on a disabled or failed rule.
         if (! Schema::hasTable('sn_rules')) {
+            if (app(Context::class)::class !== Context::class) {
+                throw new RuntimeException('Tenant mail needs the notification tables.');
+            }
             if ($this->occasion !== Occasion::Resolved) {
                 Notification::send($people, new TicketMail($this->occasion, $ticket, $this->number));
             }
@@ -83,10 +87,22 @@ final class TellAbout implements ShouldQueue
         app(Engine::class)->dispatch($this->occasion->key(), new TicketNotice($this->occasion, $ticket, $this->number, $identity, $people));
     }
 
+    /** Capture the answer under the ticket lock. A later answer has its own number. */
+    public static function seen(int $ticket): void
+    {
+        $key = self::key(Occasion::Answered->value, $ticket);
+        $number = rescue(fn () => Cache::get($key));
+        if (is_numeric($number)) {
+            DB::afterCommit(fn () => rescue(fn () => Cache::put("{$key}:seen:{$number}", true, now()->addDay())));
+        }
+    }
+
     /** Whatever waits about this says nothing any more. Gives the number of the next one. */
     public static function outdate(Occasion $occasion, int $ticket): int
     {
-        Cache::add($key = self::key($occasion->value, $ticket), 0, now()->addDay());
+        // A seen marker may outlive its counter.
+        $start = $occasion === Occasion::Answered ? (int) (microtime(true) * 1_000_000) : 0;
+        Cache::add($key = self::key($occasion->value, $ticket), $start, now()->addDay());
 
         return (int) Cache::increment($key);
     }
@@ -100,9 +116,10 @@ final class TellAbout implements ShouldQueue
     /** Whether the same happened again since. A cache that forgot it says no: rather two mails than none. */
     public static function isOld(Occasion $occasion, int $ticket, int $number): bool
     {
-        $last = Cache::get(self::key($occasion->value, $ticket));
+        $last = Cache::get($key = self::key($occasion->value, $ticket));
 
-        return is_numeric($last) && (int) $last > $number;
+        return is_numeric($last) && ((int) $last > $number ||
+            ($occasion === Occasion::Answered && Cache::has("{$key}:seen:{$number}")));
     }
 
     private static function key(string $what, int $ticket): string

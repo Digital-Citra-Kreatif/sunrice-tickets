@@ -277,7 +277,11 @@ final class Conversation
             $tickets = Ticket::query()->where('opener_id', $person)->orWhereIn('id', $wrote)->orderBy('id')->lockForUpdate()->get();
             foreach ($own = $tickets->where('opener_id', $person) as $ticket) {
                 $ticket->state === State::Closed || $ticket->turn(State::Closed);
-                $ticket->forceFill(['subject' => null, 'fields' => null])->save();
+                // Account removal must also work before the fields migration.
+                if ($ticket->fields !== null) {
+                    $ticket->fields = null;
+                }
+                $ticket->forceFill(['subject' => null])->save();
             }
             Message::query()->whereIn('ticket_id', $own->modelKeys())->update(['body' => null]);
             Message::query()->where('author_id', $person)->where('kind', Kind::Customer)->update(['body' => null]);
@@ -365,7 +369,7 @@ final class Conversation
             self::lock($actor, $ticket->workspace_id);
             $changed = $change($this->tickets->find($actor, $ticket->id, lock: true), $keep);
             // Who writes or closes it has seen our answer. With the lock, so it is never the mail of a later one that isn't sent.
-            DB::afterCommit(fn () => TellAbout::outdate(Occasion::Answered, $ticket->id));
+            TellAbout::seen($ticket->id);
 
             return $changed;
         });

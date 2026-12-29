@@ -28,8 +28,8 @@ final class TicketsServiceProvider extends ServiceProvider
                 $registry->register(TicketNotice::definition($occasion));
             }
         });
-        // Made last, so the other tables are there too.
-        $this->app->scoped(Tickets::READY, fn (): bool => Schema::hasTable('support_files'));
+        // An existing installation may still be waiting for the fields migration.
+        $this->app->scoped(Tickets::READY, fn (): bool => Schema::hasTable('support_files') && Schema::hasColumn('support_tickets', 'fields'));
     }
 
     public function boot(): void
@@ -52,7 +52,7 @@ final class TicketsServiceProvider extends ServiceProvider
     private function forget(mixed $person): void
     {
         $user = $person instanceof Model && $this->app->bound(Panel::class) ? $this->app->make(Panel::class)->getUserModel() : null;
-        if ($user !== null && $person instanceof $user && $this->app->make(Tickets::READY) === true) {
+        if ($user !== null && $person instanceof $user && Schema::hasTable('support_files')) {
             $this->app->make(Conversation::class)->forget(People::id($person));
         }
     }

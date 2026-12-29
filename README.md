@@ -23,7 +23,7 @@ PHP 8.4 or later in the 8.x series with DOM, Laravel 13 and these Sunrice packag
 
 - [Admin](https://packagist.org/packages/sunrice/admin) `^0.8.26`
 - [SaaS](https://packagist.org/packages/sunrice/saas) `^0.4.3`
-- [Notifications](https://packagist.org/packages/sunrice/notifications) `^0.1`
+- [Notifications](https://packagist.org/packages/sunrice/notifications) `^0.1.1`
 - [Account](https://packagist.org/packages/sunrice/account) `^0.3.16` for customer sign-in
 
 PHP needs GD or Imagick for pictures. MySQL or MariaDB for an app with customers. No Node: the pages come built.
@@ -213,7 +213,7 @@ A customer sees the tickets they opened, while they belong to the workspace. The
 
 ### Email notifications
 
-Tickets requires `sunrice/notifications:^0.1`. On upgrade, pause workers and run `php artisan migrate` and `php artisan sunrice:assets` before serving the new pages. Restart long-running workers with the new code. Keep the application key unchanged for encrypted rules and pending deliveries. Jobs already queued as `TicketMail` finish with their original copy. Until the rules table exists, the five existing notices use the old queue path. A disabled or failed rule never triggers that fallback.
+Tickets requires `sunrice/notifications:^0.1.1`. On upgrade, pause workers and run `php artisan migrate` and `php artisan sunrice:assets` before serving the new pages. Restart long-running workers with the new code. Keep the application key unchanged for encrypted rules and pending deliveries. Jobs already queued as `TicketMail` finish with their original copy. Until the rules table exists, the five existing notices use the old queue path only with the default notification context. With a custom context the job fails for retry after migration. A disabled or failed rule never triggers that fallback.
 
 `Tickets::staff()` adds **Settings → Email notifications** to the staff panel in multi-tenant mode, reusing the plugin if already present. Grant `notifications.manage` for the editor and preview. Test mail to yourself, delivery history and retry have separate permissions (`notifications.test`, `notifications.history`, `notifications.retry`). Even with `notifications.route`, ticket rules cannot add addresses, roles or files. Set the desk address in **Settings → Tickets**.
 

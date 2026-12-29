@@ -6,7 +6,7 @@ Pause queue workers, run `composer require sunrice/tickets:^0.2`, then run `php 
 
 - Apps can offer optional choices on the new ticket form. Both panels check access again before showing a selected value.
 - Status badges now pair icons with text. The reply and completion actions are easier to tell apart in both panels.
-- Ticket mail uses Sunrice Notifications. The five existing notices stay on by default. Staff can enable a sixth notice for tickets closed by staff or the scheduler. Delivery checks access and the destination again, including on retry.
+- Ticket mail requires Sunrice Notifications 0.1.1 or later in the 0.1 series. The five existing notices stay on by default. Staff can enable a sixth notice for tickets closed by staff or the scheduler. Delivery checks access and the destination again, including on retry.
 
 ## 0.1.1 (2026-12-25)
 

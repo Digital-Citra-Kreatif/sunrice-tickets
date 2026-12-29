@@ -170,9 +170,11 @@ it('notices when a mail goes to somebody else', function (Closure $fault, string
 ]);
 
 it('is asked again when it is sent: a queue can be hours behind', function () {
+    Queue::fake([TellAbout::class]);
     answer($this->ticket);
+    $answer = Queue::pushed(TellAbout::class)->sole();
     ($this->give)($this->rina);
-    $mail = fn (Occasion $occasion): TicketMail => new TicketMail($occasion, $this->ticket, 1);
+    $mail = fn (Occasion $occasion): TicketMail => new TicketMail($occasion, $this->ticket, $occasion === Occasion::Answered ? $answer->number : 1);
     $this->ticket->forceFill(['warned_at' => now()])->save();
     expect([$mail(Occasion::Answered)->shouldSend($this->ana), $mail(Occasion::Closing)->shouldSend($this->ana), $mail(Occasion::Assigned)->shouldSend($this->rina), $mail(Occasion::Answered)->shouldSend($this->olga), $mail(Occasion::Opened)->shouldSend(Notification::route('mail', 'help@example.com'))])
         ->toBe([true, true, true, false, false]);

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Sunrice\Admin\Settings\SettingsStore;
 use Sunrice\Tickets\Ticket;
 use Sunrice\Tickets\Tickets;
@@ -42,4 +43,13 @@ it('leaves the rest of the app alone until migrate has run', function () {
     app()->scoped(Tickets::READY, fn (): bool => false);
     DB::listen(fn ($query) => expect($query->sql)->not->toContain('support_'));
     ($this->assertAway)();
+});
+
+it('waits for the fields migration on an existing installation', function () {
+    app()->forgetInstance(Tickets::READY);
+    Schema::swap(Mockery::mock(Schema::getFacadeRoot())->makePartial());
+    Schema::shouldReceive('hasColumn')->with('support_tickets', 'fields')->andReturnFalse();
+    expect(Tickets::areOn())->toBeFalse();
+    $this->ana->delete();
+    expect($this->ticket->refresh()->isRemoved())->toBeTrue();
 });

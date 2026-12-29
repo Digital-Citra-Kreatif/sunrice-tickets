@@ -3,10 +3,13 @@
 declare(strict_types=1);
 
 use Illuminate\Notifications\ChannelManager;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Sunrice\Admin\Panels;
 use Sunrice\Notifications\Context;
 use Sunrice\Notifications\Deliver;
@@ -18,6 +21,7 @@ use Sunrice\Tickets\Conversation;
 use Sunrice\Tickets\Mail\Occasion;
 use Sunrice\Tickets\Mail\TellAbout;
 use Sunrice\Tickets\Mail\TicketMail;
+use Sunrice\Tickets\Tickets;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 beforeEach(function () {
@@ -177,4 +181,56 @@ it('keeps a queued legacy job and a legacy mail readable', function () {
     expect(($this->history)()->sole()->status)->toBe('sent');
     $mail = new TicketMail(Occasion::Opened, $ticket, $job->number);
     expect(unserialize(serialize($mail))->toMail()->subject)->toBe("New ticket #{$ticket->id}");
+});
+
+it('keeps a later answer when the customer commit callback runs last', function () {
+    $ticket = ticket($this->ana);
+    Queue::fake([TellAbout::class]);
+    answer($ticket);
+    DB::transaction(function () use ($ticket) {
+        // Stage a staff answer first in the list of callbacks after the lock is released.
+        DB::transaction(fn () => DB::afterCommit(fn () => answer($ticket)));
+        app(Conversation::class)->close($this->ana, $ticket);
+    });
+    foreach (Queue::pushed(TellAbout::class) as $job) {
+        $job->handle();
+    }
+    Notification::assertSentToTimes($this->ana, TicketMail::class, 1);
+});
+
+it('keeps a committed reply and file if cancelling the previous mail fails', function () {
+    $ticket = ticket($this->ana);
+    answer($ticket);
+    Cache::swap(Mockery::mock(Cache::getFacadeRoot())->makePartial());
+    Cache::shouldReceive('put')->withArgs(fn (string $key): bool => str_contains($key, ':seen:'))->once()->andThrow(new RuntimeException('Cache unavailable'));
+    app(Conversation::class)->reply($this->ana, $ticket->id, 'More', [pdf()]);
+    $file = $ticket->messages()->where('body', 'More')->sole()->files()->sole();
+    Storage::disk('local')->assertExists($file->path);
+});
+
+it('never queues a tenantless fallback mail while migrations are pending', function () {
+    app()->instance(Context::class, new class extends Context
+    {
+        public function tenant(): string
+        {
+            return 'one';
+        }
+    });
+    Queue::fake([TellAbout::class]);
+    ticket($this->ana);
+    app()->instance(Tickets::READY, true);
+    Schema::shouldReceive('hasTable')->with('sn_rules')->andReturnFalse();
+    expect(fn () => Queue::pushed(TellAbout::class)->sole()->handle())->toThrow(RuntimeException::class);
+    Notification::assertNothingSent();
+});
+
+it('keeps the pending answer when a customer close rolls back', function () {
+    $ticket = ticket($this->ana);
+    Queue::fake([TellAbout::class]);
+    answer($ticket);
+    DB::beginTransaction();
+    app(Conversation::class)->close($this->ana, $ticket);
+    DB::rollBack();
+    Queue::pushed(TellAbout::class)->sole()->handle();
+    Notification::assertSentToTimes($this->ana, TicketMail::class, 1);
 });

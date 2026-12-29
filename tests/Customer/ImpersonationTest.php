@@ -58,3 +58,13 @@ it('has a middleware against it on every route that writes', function () {
     );
     expect($open)->toBe([]);
 });
+
+it('keeps ticket mail rules read only during impersonation', function () {
+    $this->rina->givePermissionTo('notifications.manage');
+    ($this->impersonate)();
+    $url = '/admin/email-notifications';
+    $key = 'system:tickets.staff.opened';
+    $rule = props(($this->next)()->get($url))['rules'][$key];
+    ($this->next)()->postJson($url, ['action' => 'save', 'key' => $key, 'rule' => [...$rule, 'enabled' => false]])->assertClientError();
+    expect(props(($this->next)()->get($url))['rules'][$key]['enabled'])->toBeTrue();
+});
