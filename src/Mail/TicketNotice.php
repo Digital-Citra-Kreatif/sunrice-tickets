@@ -51,7 +51,7 @@ final class TicketNotice
 
         return new Definition(
             key: $occasion->key(),
-            label: match ($occasion) {
+            label: static fn (): string => match ($occasion) {
                 Occasion::Opened => __('Tickets · New ticket'),
                 Occasion::Replied => __('Tickets · Customer reply'),
                 Occasion::Assigned => __('Tickets · Assignment'),
@@ -71,6 +71,9 @@ final class TicketNotice
             providersOnly: true,
             deliver: self::enqueue(...),
             prepare: self::prepare(...),
+            fieldLabels: ['ticket' => static fn (): string => __('Ticket number'), 'day' => static fn (): string => __('Closing date')],
+            recipientLabels: ['staff' => static fn (): string => __('Support staff'), 'customer' => static fn (): string => __('Customer')],
+            overlapLabel: static fn (): string => __('Several active notifications use this event. Only the first in the list that matches is sent.'),
         );
     }
 
