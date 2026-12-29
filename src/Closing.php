@@ -37,11 +37,11 @@ class Closing
     }
 
     /** The day until which a customer who was told has, in the language of now: "27 December 2026". */
-    public static function day(Ticket $ticket): string
+    public static function day(Ticket $ticket, ?string $locale = null): string
     {
         $zone = config('sunrice-admin.timezone');
 
-        return ($ticket->warned_at ?? now()->toImmutable())->addDays(self::NOTICE)->setTimezone(is_string($zone) && $zone !== '' ? $zone : now()->getTimezone())->settings(['locale' => app()->getLocale()])->isoFormat('D MMMM YYYY');
+        return ($ticket->warned_at ?? now()->toImmutable())->addDays(self::NOTICE)->setTimezone(is_string($zone) && $zone !== '' ? $zone : now()->getTimezone())->settings(['locale' => $locale ?? app()->getLocale()])->isoFormat('D MMMM YYYY');
     }
 
     /**

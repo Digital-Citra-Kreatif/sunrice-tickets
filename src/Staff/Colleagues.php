@@ -32,6 +32,17 @@ final class Colleagues
         return app(self::class)->names ??= self::find();
     }
 
+    /** A delivery can run after the permission or account changed in this very job. */
+    public static function recipient(?int $id): ?Model
+    {
+        if ($id === null) {
+            return null;
+        }
+        $person = app(AccountGuard::class)->notLocked(app(Panel::class)->getUserModel()::query())->whereKey($id)->first();
+
+        return StaffPermission::Answer->isFor($person) ? $person : null;
+    }
+
     /**
      * The ids are read first, from the few roles and permissions there are. An
      * "or" over the relations made the database walk through all people.

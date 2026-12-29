@@ -204,6 +204,9 @@ It is a normal settings section of Sunrice Admin. So changes are in its log, and
 | Assigned to you by a colleague | The assignee | The same |
 | Answered: when the turn changes, or the answer before is more than an hour old | Everybody of the customer's side who wrote in it and may see it now. If nobody, the owner, if they may | The same |
 | Closes in two days | The same people | The day in the text, and a button |
+| Closed by staff or the scheduler, only with an explicit rule | The same people | The number and how to get help again |
+
+Sunrice Notifications registers these six events for the staff editor and the queue. The first five are on by default. The two-day reminder is locked because automatic closing depends on it. The only available values are the ticket number and, for the reminder, the day. A rule can never add a recipient, a role or a file. A customer marking a ticket done gets no confirmation mail. After commit each occurrence has at most one delivery per tenant and destination, including retries. A change of recipient or loss of access cancels that delivery.
 
 - **One mail for a turn.** Three answers in five minutes are one. An answer more than an hour after the last one has a mail of its own, although the turn is the same: "we look into it" is often followed by "it works now", and nobody would know.
 - **Of replies in a ticket staff get one mail in ten minutes.** Closing and replying in turn would else send one each time. The first goes at once. The next one waits until the ten minutes are over and isn't left out, unless staff answered meanwhile.
@@ -211,7 +214,7 @@ It is a normal settings section of Sunrice Admin. So changes are in its log, and
 - No subject, text, category or name of a workspace: a mailbox is read by others, and mail stays when access ends.
 - A button is the normal address of the page. It opens nothing by itself: they sign in, and the rule is asked.
 - **Whether they may see it is asked when the mail is sent**, not when it is queued. A colleague is asked for `tickets.answer` then. Nor is it sent when the ticket went on meanwhile: when it was answered, replied to, given to another or closed.
-- **The mail about an answer is also sent when staff closed the ticket since**: there is no mail about closing, so without it the customer never hears that there is an answer. It then says that the ticket is closed, and how to go on: write in it, or open a new one when the days to reopen are over. When the customer closed it, or wrote after the answer, they have been there, and it isn't sent.
+- **The mail about an answer is also sent when staff closed the ticket since**: the mail about closing is optional, so without it the customer never hears that there is an answer. It then says that the ticket is closed, and how to go on: write in it, or open a new one when the days to reopen are over. When the customer closed it, or wrote after the answer, they have been there, and it isn't sent.
 - To customers in the language they last wrote in, to staff in the default of the panel. Without this an Indonesian customer gets an English mail when an English colleague answers: a mail takes the language of who causes it (`src/Mail/CustomerMail.php:39`, tried), and a job can't read what a customer chose in their panel (tried).
 - Signed with the name of the panel of who gets it: that of customers for an answer and the end that comes, that of staff for the others.
 - Who answers such a mail reaches nobody here. It says so in one line.

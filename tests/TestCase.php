@@ -15,6 +15,7 @@ use PDO;
 use Spatie\Honeypot\HoneypotServiceProvider;
 use Sunrice\Account\AccountServiceProvider;
 use Sunrice\Admin\AdminServiceProvider;
+use Sunrice\Notifications\NotificationsServiceProvider;
 use Sunrice\Saas\SaasServiceProvider;
 use Sunrice\Tickets\TicketsServiceProvider;
 use Workbench\App\Models\User;
@@ -47,7 +48,7 @@ abstract class TestCase extends Orchestra
 
     protected function getPackageProviders($app): array
     {
-        return [AdminServiceProvider::class, HoneypotServiceProvider::class, AccountServiceProvider::class, SaasServiceProvider::class, TicketsServiceProvider::class, AdminPanelProvider::class, CustomerPanelProvider::class];
+        return [AdminServiceProvider::class, HoneypotServiceProvider::class, AccountServiceProvider::class, SaasServiceProvider::class, NotificationsServiceProvider::class, TicketsServiceProvider::class, AdminPanelProvider::class, CustomerPanelProvider::class];
     }
 
     protected function defineEnvironment($app): void

@@ -12,6 +12,9 @@ use Illuminate\Support\ServiceProvider;
 use Sunrice\Account\Events\Anonymized;
 use Sunrice\Admin\Panel;
 use Sunrice\Admin\Support\PackageConfig;
+use Sunrice\Notifications\Registry;
+use Sunrice\Tickets\Mail\Occasion;
+use Sunrice\Tickets\Mail\TicketNotice;
 use Sunrice\Tickets\Staff\Colleagues;
 
 final class TicketsServiceProvider extends ServiceProvider
@@ -20,6 +23,11 @@ final class TicketsServiceProvider extends ServiceProvider
     {
         PackageConfig::merge($this->app, __DIR__.'/../config/sunrice-tickets.php', 'sunrice-tickets'); // A file of the app needn't have every key.
         $this->app->scoped(Colleagues::class);
+        $this->callAfterResolving(Registry::class, static function (Registry $registry): void {
+            foreach (Occasion::cases() as $occasion) {
+                $registry->register(TicketNotice::definition($occasion));
+            }
+        });
         // Made last, so the other tables are there too.
         $this->app->scoped(Tickets::READY, fn (): bool => Schema::hasTable('support_files'));
     }

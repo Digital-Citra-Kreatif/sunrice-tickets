@@ -8,7 +8,11 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
-use Sunrice\Tickets\Ticket;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use RuntimeException;
+use Sunrice\Notifications\Context;
+use Sunrice\Notifications\Engine;
 
 /**
  * Something happened in a ticket: finds who gets a mail about it. In a job,
@@ -29,16 +33,35 @@ final class TellAbout implements ShouldQueue
 
     public readonly int $number;
 
+    // Jobs already on the queue at upgrade have neither property.
+    private ?string $tenant = null;
+
+    private ?string $identity = null;
+
     public function __construct(private readonly Occasion $occasion, private readonly int $ticket)
     {
+        $this->tenant = app(Context::class)->tenant();
+        $this->identity = (string) Str::uuid();
         $this->number = self::outdate($occasion, $ticket);
         $next = $occasion === Occasion::Replied ? Cache::get(self::key('next', $ticket)) : null;
         is_numeric($next) && $this->delay(now()->setTimestamp((int) $next)); // Redis gives a number back as text.
     }
 
-    public function handle(Recipients $recipients): void
+    public function handle(): void
     {
-        $ticket = Ticket::query()->find($this->ticket);
+        $tenant = $this->tenant ?? 'single';
+        app(Context::class)->run($tenant, function () use ($tenant): void {
+            if (app(Context::class)->tenant() !== $tenant) {
+                throw new RuntimeException('Notification tenant mismatch.');
+            }
+            $this->notify();
+        });
+    }
+
+    private function notify(): void
+    {
+        $recipients = app(Recipients::class);
+        $ticket = $recipients->ticket($this->ticket);
         $people = $ticket === null || self::isOld($this->occasion, $this->ticket, $this->number) ? [] : $recipients->of($this->occasion, $ticket);
         if ($ticket === null || $people === []) {
             return;
@@ -47,7 +70,17 @@ final class TellAbout implements ShouldQueue
             $next = now()->addMinutes(self::MINUTES_BETWEEN_REPLIES);
             Cache::put(self::key('next', $this->ticket), $next->getTimestamp(), $next);
         }
-        Notification::send($people, new TicketMail($this->occasion, $ticket, $this->number));
+        // While upgrading an installation without the engine tables, keep
+        // the original queue path. Never fall back on a disabled or failed rule.
+        if (! Schema::hasTable('sn_rules')) {
+            if ($this->occasion !== Occasion::Resolved) {
+                Notification::send($people, new TicketMail($this->occasion, $ticket, $this->number));
+            }
+
+            return;
+        }
+        $identity = $this->identity ?? "legacy:{$this->ticket}:{$this->number}";
+        app(Engine::class)->dispatch($this->occasion->key(), new TicketNotice($this->occasion, $ticket, $this->number, $identity, $people));
     }
 
     /** Whatever waits about this says nothing any more. Gives the number of the next one. */
@@ -74,6 +107,9 @@ final class TellAbout implements ShouldQueue
 
     private static function key(string $what, int $ticket): string
     {
-        return "sunrice-ticket-mail:{$ticket}:{$what}";
+        $context = app(Context::class);
+        $scope = $context->tenant() === 'single' ? '' : $context->scope().':';
+
+        return "sunrice-ticket-mail:{$scope}{$ticket}:{$what}";
     }
 }

@@ -1,4 +1,12 @@
 {
+    "Ticket #:id is closed": "Tiket #:id sudah selesai",
+    "Your ticket is closed.": "Tiket Anda sudah ditandai selesai.",
+    "Tickets · New ticket": "Tiket · Tiket baru",
+    "Tickets · Customer reply": "Tiket · Balasan pelanggan",
+    "Tickets · Assignment": "Tiket · Penugasan admin",
+    "Tickets · Staff reply": "Tiket · Balasan admin",
+    "Tickets · Closing reminder": "Tiket · Pengingat sebelum selesai",
+    "Tickets · Resolution": "Tiket · Tiket selesai",
     "This option is no longer available.": "Pilihan ini sudah tidak tersedia.",
     "No selection": "Tidak dipilih",
     "1 customer waits for an answer.": "1 pelanggan menunggu balasan.",

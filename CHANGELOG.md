@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Ticket mail uses Sunrice Notifications. The five existing notices stay on by default. Add a rule to announce resolution. Pause workers, run `php artisan migrate` and `php artisan sunrice:assets`, then restart workers.
+
 - Apps can register optional selectors on new tickets. Both detail pages check access again before showing the chosen value. Run `php artisan migrate` and `php artisan sunrice:assets` after updating.
 
 ## 0.1.1 (2026-12-25)

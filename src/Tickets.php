@@ -6,6 +6,7 @@ namespace Sunrice\Tickets;
 
 use Illuminate\Support\Facades\Lang;
 use Sunrice\Admin\Panel;
+use Sunrice\Notifications\NotificationsPlugin;
 use Sunrice\Saas\Facades\Saas;
 
 /** @api */
@@ -25,7 +26,14 @@ final class Tickets
      */
     public static function staff(Panel $panel): Panel
     {
-        return Saas::multiTenant() ? $panel->plugin(TicketsStaffPlugin::make()) : $panel;
+        if (! Saas::multiTenant()) {
+            return $panel;
+        }
+        if (! $panel->hasPlugin('notifications')) {
+            $panel->plugin(NotificationsPlugin::make());
+        }
+
+        return $panel->plugin(TicketsStaffPlugin::make());
     }
 
     /**

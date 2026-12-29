@@ -39,6 +39,7 @@ abstract class ConcurrencyTestCase extends TestCase
             DB::table('support_messages')->whereIn('ticket_id', $tickets->clone()->select('id'))->delete();
             $tickets->delete();
             DB::table('sunrice_activity')->where('subject_type', 'ticket')->delete();
+            DB::table('sn_deliveries')->where('event', 'like', 'tickets.%')->delete();
             DB::table('permissions')->delete();
             DB::table('saas_workspaces')->whereIn('owner_id', $people)->delete();
             User::query()->whereKey($people)->delete();

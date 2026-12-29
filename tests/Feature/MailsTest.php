@@ -408,7 +408,7 @@ it('is signed with the name of the panel of who gets it, whatever panel it is ca
 
     // Also when it isn't made in a job.
     $made = array_map(fn (Occasion $occasion): string => Panels::run($panel, fn (): string => (string) (new TicketMail($occasion, $this->ticket, 1))->toMail()->salutation), Occasion::cases());
-    expect($made)->toBe(["Regards,  \n{$office}", "Regards,  \n{$office}", "Regards,  \n{$office}", "Regards,  \n{$brand}", "Regards,  \n{$brand}"]);
+    expect($made)->toBe(["Regards,  \n{$office}", "Regards,  \n{$office}", "Regards,  \n{$office}", "Regards,  \n{$brand}", "Regards,  \n{$brand}", "Regards,  \n{$brand}"]);
 })->with(['that of customers' => ['customer'], 'that of staff' => [Panel::DEFAULT]]);
 
 it('is signed so when a customer, a colleague or the schedule does it', function () {

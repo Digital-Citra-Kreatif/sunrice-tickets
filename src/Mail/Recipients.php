@@ -30,6 +30,11 @@ class Recipients
 {
     public function __construct(protected readonly CustomerTickets $tickets) {}
 
+    public function ticket(int $id): ?Ticket
+    {
+        return Ticket::query()->find($id);
+    }
+
     /** @return list<Model|AnonymousNotifiable> */
     public function of(Occasion $occasion, ?Ticket $ticket): array
     {
@@ -40,6 +45,7 @@ class Recipients
             Occasion::Assigned => $ticket->state !== State::Closed ? $this->assignee($ticket) : [],
             // Also when it is closed since: a customer who did that themselves has outdated the mail.
             Occasion::Answered => $ticket->state !== State::Open && ! $ticket->isRemoved() ? $this->customers($ticket) : [],
+            Occasion::Resolved => $ticket->state === State::Closed && ! $ticket->isRemoved() ? $this->customers($ticket) : [],
             Occasion::Closing => $ticket->state === State::Answered && $ticket->warned_at !== null ? $this->customers($ticket) : [],
         };
     }
@@ -65,7 +71,9 @@ class Recipients
      */
     protected function assignee(Ticket $ticket): array
     {
-        return isset(Colleagues::answering()[$ticket->assignee_id ?? 0]) ? array_values(People::find([$ticket->assignee_id])) : [];
+        $person = Colleagues::recipient($ticket->assignee_id);
+
+        return $person === null ? [] : [$person];
     }
 
     /** @return list<AnonymousNotifiable> the address of all staff together, when there is one */

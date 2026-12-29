@@ -185,7 +185,7 @@ final class Conversation
     /** @param  mixed  $seen  as with an answer: nobody closes what they haven't read */
     public function finish(Ticket $ticket, mixed $seen): void
     {
-        $this->manage('closed', $ticket, function (Ticket $ticket) use ($seen): ?array {
+        $changed = $this->manage('closed', $ticket, function (Ticket $ticket) use ($seen): ?array {
             self::upToDate($ticket, $seen, __('There is something new in this ticket. Read it before you close it.'));
 
             if ($ticket->state === State::Closed) {
@@ -195,6 +195,7 @@ final class Conversation
 
             return [];
         });
+        $changed && self::tell(Occasion::Resolved, $ticket);
     }
 
     /**
@@ -250,7 +251,15 @@ final class Conversation
     /** Closes one that nobody replied to. As with the mail, it is asked with the lock. */
     public function expire(int $ticket): bool
     {
-        return DB::transaction(fn (): bool => app(Closing::class)->toClose()->whereKey($ticket)->lockForUpdate()->first()?->turn(State::Closed)->save() === true, 3);
+        $closed = DB::transaction(function () use ($ticket): ?Ticket {
+            $due = app(Closing::class)->toClose()->whereKey($ticket)->lockForUpdate()->first();
+            $due?->turn(State::Closed)->save();
+
+            return $due;
+        }, 3);
+        $closed && self::tell(Occasion::Resolved, $closed);
+
+        return $closed !== null;
     }
 
     /**
@@ -329,12 +338,14 @@ final class Conversation
      * @param  Closure(Ticket, Closure(Message): void): (array<string, mixed>|null)  $change  gives what else the log says, or null when there was nothing to do
      * @param  list<array{string, string}>  $files
      */
-    private function manage(string $did, Ticket $ticket, Closure $change, array $files = []): void
+    private function manage(string $did, Ticket $ticket, Closure $change, array $files = []): bool
     {
         $more = $this->write($files, fn (Closure $keep): ?array => $change($this->all->find($ticket->id, lock: true), $keep));
         if ($more !== null) {
             $this->log->record($did, 'ticket', $ticket->id, __('Ticket #:id', ['id' => $ticket->id]), $more);
         }
+
+        return $more !== null;
     }
 
     private static function upToDate(Ticket $ticket, mixed $seen, string $refusal): void
@@ -354,7 +365,7 @@ final class Conversation
             self::lock($actor, $ticket->workspace_id);
             $changed = $change($this->tickets->find($actor, $ticket->id, lock: true), $keep);
             // Who writes or closes it has seen our answer. With the lock, so it is never the mail of a later one that isn't sent.
-            TellAbout::outdate(Occasion::Answered, $ticket->id);
+            DB::afterCommit(fn () => TellAbout::outdate(Occasion::Answered, $ticket->id));
 
             return $changed;
         });
@@ -401,6 +412,16 @@ final class Conversation
      * written is there, and whoever reads an error sends it again.
      */
     private static function tell(Occasion $occasion, Ticket $ticket): bool
+    {
+        $queued = true;
+        DB::afterCommit(function () use ($occasion, $ticket, &$queued): void {
+            $queued = self::queue($occasion, $ticket);
+        });
+
+        return $queued;
+    }
+
+    private static function queue(Occasion $occasion, Ticket $ticket): bool
     {
         return rescue(function () use ($occasion, $ticket): bool {
             $mail = new TellAbout($occasion, $ticket->id);

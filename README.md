@@ -204,6 +204,25 @@ A super admin can do everything. No other role gets anything by itself: give the
 
 A customer sees the tickets they opened, while they belong to the workspace. The owner of a workspace also sees those that others opened in it while they were the owner. Admins and other members of the workspace don't, and a new owner doesn't see what is from before them.
 
+### Email notifications
+
+Tickets requires `sunrice/notifications:^0.1`. On upgrade, pause workers and run `php artisan migrate` and `php artisan sunrice:assets` before serving the new pages. Restart long-running workers with the new code. Keep the application key unchanged for encrypted rules and pending deliveries. Jobs already queued as `TicketMail` finish with their original copy. Until the rules table exists, the five existing notices use the old queue path. A disabled or failed rule never triggers that fallback.
+
+`Tickets::staff()` adds **Settings → Email notifications** to the staff panel in multi-tenant mode, reusing the plugin if already present. Grant `notifications.manage` for the editor and preview. Test mail to yourself, delivery history and retry have separate permissions (`notifications.test`, `notifications.history`, `notifications.retry`). Even with `notifications.route`, ticket rules cannot add addresses, roles or files. Set the desk address in **Settings → Tickets**.
+
+| Event | When and who |
+|---|---|
+| `tickets.staff.opened` | A new ticket goes to the desk |
+| `tickets.staff.replied` | A customer starts a new turn. Notify the assignee or the desk, at most once in ten minutes |
+| `tickets.staff.assigned` | Another colleague assigns a ticket. Notify the assignee |
+| `tickets.customer.answered` | Staff start a turn or answer again after an hour. Notify customer authors who still have access, otherwise the eligible owner |
+| `tickets.customer.closing` | The same audience two days before automatic closing. This reminder is locked |
+| `tickets.customer.resolved` | Optional. Create an enabled rule to notify that audience when staff or the scheduler close a ticket |
+
+The editor previews English and Indonesian copy with a sample `{ticket}` number and, for reminders, `{day}`. The link, branding and reply instructions come from Tickets at send time. Neither ticket content nor names, service choices, notes or attachments are template values. Staff get the panel language and customers the language of their last message.
+
+Definitions load for web requests, commands and workers. The first matching rule wins per occurrence and recipient. Deliveries start after commit and recheck the ticket, access and destination even on retry. Only pending and failed deliveries can be retried. If several independent installations share a worker, bind `Sunrice\Notifications\Context` to restore and release the correct tenant in `run()`. Drain legacy jobs before changing tenant identifiers. Workspaces within one installation use the existing ticket access rules.
+
 ## On the server
 
 - **A queue worker.** It sends the mails.
