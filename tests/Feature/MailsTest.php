@@ -170,9 +170,11 @@ it('notices when a mail goes to somebody else', function (Closure $fault, string
 ]);
 
 it('is asked again when it is sent: a queue can be hours behind', function () {
+    Queue::fake([TellAbout::class]);
     answer($this->ticket);
+    $answer = Queue::pushed(TellAbout::class)->sole();
     ($this->give)($this->rina);
-    $mail = fn (Occasion $occasion): TicketMail => new TicketMail($occasion, $this->ticket, 1);
+    $mail = fn (Occasion $occasion): TicketMail => new TicketMail($occasion, $this->ticket, $occasion === Occasion::Answered ? $answer->number : 1);
     $this->ticket->forceFill(['warned_at' => now()])->save();
     expect([$mail(Occasion::Answered)->shouldSend($this->ana), $mail(Occasion::Closing)->shouldSend($this->ana), $mail(Occasion::Assigned)->shouldSend($this->rina), $mail(Occasion::Answered)->shouldSend($this->olga), $mail(Occasion::Opened)->shouldSend(Notification::route('mail', 'help@example.com'))])
         ->toBe([true, true, true, false, false]);
@@ -374,17 +376,21 @@ it('says how to go on when the ticket is closed', function (int $days, string $s
     expect($lines())->toContain('This ticket is closed.')->toContain($says)->not->toContain($not);
 })->with(['it can be opened again' => [14, 'Write in the ticket', 'Open a new one'], 'it can\'t' => [0, 'Open a new one', 'Write in the ticket']]);
 
-it('keeps the mail that waits when a newer one can\'t be queued', function () {
+it('keeps only unseen mail when a newer answer cannot be queued', function (bool $seen) {
     $work = slowQueue();
     answer($this->ticket);
-    ($this->say)($this->ana);
+    if ($seen) {
+        ($this->say)($this->ana);
+    } else {
+        $this->travel(2)->hours();
+    }
     $queue = Queue::getFacadeRoot();
     Queue::shouldReceive('connection')->andThrow(new RuntimeException('No queue.'));
     answer($this->ticket);
     Queue::swap($queue);
     $work();
-    expect(($this->to)())->toBe(['ana']);
-});
+    expect(($this->to)())->toBe($seen ? [] : ['ana']);
+})->with([true, false]);
 
 /** @return list<string> who signs each mail that went out since */
 function signed(): array
@@ -408,7 +414,7 @@ it('is signed with the name of the panel of who gets it, whatever panel it is ca
 
     // Also when it isn't made in a job.
     $made = array_map(fn (Occasion $occasion): string => Panels::run($panel, fn (): string => (string) (new TicketMail($occasion, $this->ticket, 1))->toMail()->salutation), Occasion::cases());
-    expect($made)->toBe(["Regards,  \n{$office}", "Regards,  \n{$office}", "Regards,  \n{$office}", "Regards,  \n{$brand}", "Regards,  \n{$brand}"]);
+    expect($made)->toBe(["Regards,  \n{$office}", "Regards,  \n{$office}", "Regards,  \n{$office}", "Regards,  \n{$brand}", "Regards,  \n{$brand}", "Regards,  \n{$brand}"]);
 })->with(['that of customers' => ['customer'], 'that of staff' => [Panel::DEFAULT]]);
 
 it('is signed so when a customer, a colleague or the schedule does it', function () {

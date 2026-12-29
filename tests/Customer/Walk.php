@@ -298,7 +298,7 @@ final class Walk
         foreach ([...$unseen, 'note', 'colleague'] as $name) {
             Assert::assertStringNotContainsString("secret-{$name}", $answer['said'], "{$is}, shows it.");
         }
-        Assert::assertDoesNotMatchRegularExpression('/"(priority|assignee|author|owner|opener|updated|warned)(_\w+|[A-Z]\w*)?":/', $answer['said'], "{$is}, shows a column.");
+        Assert::assertDoesNotMatchRegularExpression('/"(fields|priority|assignee|author|owner|opener|updated|warned)(_\w+|[A-Z]\w*)?":/', $answer['said'], "{$is}, shows a column.");
     }
 
     /**

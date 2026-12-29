@@ -1,6 +1,7 @@
 import { t } from '@imajiner/admin-sdk';
 import { Card, PageHeader, SearchInput, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, useBreadcrumbs } from '@imajiner/admin-sdk/ui';
 import { Head, Link, router } from '@inertiajs/react';
+import { UserRound } from 'lucide-react';
 import { Pager, type Listing } from '../../list';
 import { about, address, Priority, Turn, type Filters, type Ticket } from '../../staff';
 import { day, since, subject } from '../../ticket';
@@ -61,22 +62,25 @@ export default function StaffIndex({ url, query, tickets, waiting, categories }:
                     </TableHeader>
                     <TableBody className="tickets:max-lg:block">
                         {tickets.rows.map((ticket) => (
-                            <TableRow key={ticket.id} className="tickets:relative tickets:max-lg:block tickets:max-lg:px-4 tickets:max-lg:py-3">
+                            <TableRow key={ticket.id} className="ticket-row tickets:relative tickets:max-lg:block tickets:max-lg:px-4 tickets:max-lg:py-3">
                                 <TableCell className="tickets:pl-6 tickets:whitespace-normal tickets:max-lg:block tickets:max-lg:p-0!">
                                     {/* All of the row is the link. */}
-                                    <Link href={address(`${url}/${ticket.id}`, filters)} className="tickets:line-clamp-2 tickets:font-medium tickets:underline-offset-4 tickets:after:absolute tickets:after:inset-0 tickets:hover:underline tickets:[overflow-wrap:anywhere]">{subject(ticket)}</Link>
+                                    <Link href={address(`${url}/${ticket.id}`, filters)} className="tickets:line-clamp-2 tickets:font-semibold tickets:underline-offset-4 tickets:after:absolute tickets:after:inset-0 tickets:hover:underline tickets:[overflow-wrap:anywhere]">{subject(ticket)}</Link>
                                     <div className="tickets:mt-1 tickets:flex tickets:flex-wrap tickets:items-center tickets:gap-x-2 tickets:gap-y-1 tickets:text-[0.8125rem] tickets:text-muted-foreground tickets:[overflow-wrap:anywhere]">
                                         <span>#{ticket.id}<span className="tickets:lg:hidden"> · {ticket.customer} · {about(ticket)}</span>{ticket.category && ` · ${ticket.category}`}</span>
                                         <Priority of={ticket.priority} />
+                                        <span className="tickets:inline-flex tickets:items-center tickets:gap-1 tickets:lg:hidden">
+                                            <UserRound aria-hidden="true" className="tickets:size-3.5 tickets:shrink-0" />
+                                            <span className="tickets:sr-only">{t('Handled by')} </span>{ticket.assignee ?? t('Not taken yet')}
+                                        </span>
                                     </div>
-                                    <div className="tickets:mt-1.5 tickets:flex tickets:flex-wrap tickets:items-center tickets:justify-between tickets:gap-x-3 tickets:gap-y-1 tickets:text-[0.8125rem] tickets:lg:hidden">
-                                        <When ticket={ticket} state={state} />
-                                        <span className="tickets:text-muted-foreground">{ticket.assignee ?? t('Not taken yet')}</span>
+                                    <div className="tickets:mt-1.5 tickets:text-[0.8125rem] tickets:lg:hidden">
+                                        <When ticket={ticket} />
                                     </div>
                                 </TableCell>
                                 <TableCell className="tickets:whitespace-normal tickets:max-lg:hidden tickets:[overflow-wrap:anywhere]">{ticket.customer}<div className="tickets:text-[0.8125rem] tickets:text-muted-foreground">{about(ticket)}</div></TableCell>
                                 <TableCell className="tickets:min-w-36 tickets:whitespace-normal tickets:max-lg:hidden">{ticket.assignee ?? <span className="tickets:text-muted-foreground">{t('Not taken yet')}</span>}</TableCell>
-                                <TableCell className="tickets:pr-6 tickets:max-lg:hidden"><When ticket={ticket} state={state} /></TableCell>
+                                <TableCell className="tickets:pr-6 tickets:max-lg:hidden"><When ticket={ticket} /></TableCell>
                             </TableRow>
                         ))}
                         {tickets.rows.length === 0 && (
@@ -92,11 +96,11 @@ export default function StaffIndex({ url, query, tickets, waiting, categories }:
     );
 }
 
-/** How long it waits. Of others whose turn it is, and since what day, unless the filter says the first already. */
-function When({ ticket, state }: { ticket: Ticket; state: string }) {
+/** The current turn and how long it has lasted, including in the default queue. */
+function When({ ticket }: { ticket: Ticket }) {
     return (
-        <span className="tickets:inline-flex tickets:flex-wrap tickets:items-center tickets:gap-2">
-            {state !== 'open' && <Turn state={ticket.state} />}
+        <span className="tickets:inline-flex tickets:flex-wrap tickets:items-center tickets:gap-2 tickets:max-lg:w-full tickets:max-lg:justify-between">
+            <Turn state={ticket.state} />
             {ticket.state === 'open'
                 ? <span className="tickets:font-medium">{since(ticket.turned)}</span>
                 : <span className="tickets:text-muted-foreground">{day(ticket.turned)}</span>}

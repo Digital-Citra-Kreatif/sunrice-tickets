@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $locale
  * @property string|null $subject
  * @property string|null $category
+ * @property array<string, string>|null $fields
  * @property State $state
  * @property CarbonImmutable $turned_at
  * @property CarbonImmutable|null $warned_at
@@ -35,7 +36,7 @@ final class Ticket extends Model
     {
         return [
             'workspace_id' => 'integer', 'owner_id' => 'integer', 'opener_id' => 'integer', 'priority' => 'integer', 'assignee_id' => 'integer',
-            'state' => State::class, 'turned_at' => 'immutable_datetime', 'warned_at' => 'immutable_datetime',
+            'fields' => 'array', 'state' => State::class, 'turned_at' => 'immutable_datetime', 'warned_at' => 'immutable_datetime',
         ];
     }
 

@@ -81,6 +81,12 @@ It is asked again at every request, for every page, file and write, and again wh
 - No id of a message is sent: a gap would show that there is a note.
 - The list goes by `turned_at`, which notes, priority and assignment never touch. `updated_at` is never sent, and no list goes by it.
 
+### Optional fields supplied by an app
+
+An app may register optional selectors through `TicketSelect`. The form offers only the choices allowed to the current person for their account or for each accessible workspace. Changing workspace clears the selection. At opening, after locking the person and workspace, `Conversation` checks each registered choice against fresh options for that person, workspace and owner. Unknown fields are ignored. A missing or forbidden option gives the same field error and saves nothing.
+
+The choice stays fixed. Only the detail pages may show its current label and value as plain text, after finding the ticket. Customers see only values still in their own options for the ticket's original scope. Staff need `tickets.view` and the app must authorize the value for that viewer. A deleted or inaccessible service disappears without a placeholder. No stored keys leave on detail pages, lists or mail. Removing the opener clears the choices.
+
 ## 4. What happens when
 
 | | From | To |
@@ -142,6 +148,7 @@ Three tables. The prefix is `support_`, since an app can have tickets of its own
 | `locale` | the language the customer last wrote in, for mails to them |
 | `subject` | 150 characters. null once removed |
 | `category` | the text as it was chosen, so that changing the list changes no ticket. Or null |
+| `fields` | Nullable JSON map from registered names to choice keys. No labels or copies of records |
 | `state`, `turned_at` | since when it has this state, and with `answered` the last answer. This one date gives who waits longest, when it closes and until when it reopens |
 | `warned_at` | when the mail before closing went out |
 | `priority` | -1, 0, 1 |
@@ -197,6 +204,11 @@ It is a normal settings section of Sunrice Admin. So changes are in its log, and
 | Assigned to you by a colleague | The assignee | The same |
 | Answered: when the turn changes, or the answer before is more than an hour old | Everybody of the customer's side who wrote in it and may see it now. If nobody, the owner, if they may | The same |
 | Closes in two days | The same people | The day in the text, and a button |
+| Closed by staff or the scheduler, only with an explicit rule | The same people | The number and how to get help again |
+
+Sunrice Notifications registers these six events for the staff editor and the queue. The first five are on by default. The two-day reminder is locked because automatic closing depends on it. The only available values are the ticket number and, for the reminder, the day. A rule can never add a recipient, a role or a file. A customer marking a ticket done gets no confirmation mail. After commit each occurrence has at most one delivery per tenant and destination, including retries. A change of recipient or loss of access cancels that delivery. A customer reply or closure cancels pending mail through the last staff answer seen under the ticket lock. The worker compares message numbers even when jobs are queued out of order. The cancellation takes effect after commit and lasts a day, independently of the answer counter. Pending mail from 0.1.x checks its own counter. A new answer or a customer marking the answer seen supersedes it. A failure to cancel never undoes a saved reply or its files.
+
+During an upgrade the panels wait for the fields migration. Account removal still clears existing ticket content. A worker with a custom notification context cannot use the old mail queue while waiting for the notification tables. The notification editor requires explicit permissions and refuses writes during impersonation.
 
 - **One mail for a turn.** Three answers in five minutes are one. An answer more than an hour after the last one has a mail of its own, although the turn is the same: "we look into it" is often followed by "it works now", and nobody would know.
 - **Of replies in a ticket staff get one mail in ten minutes.** Closing and replying in turn would else send one each time. The first goes at once. The next one waits until the ten minutes are over and isn't left out, unless staff answered meanwhile.
@@ -204,14 +216,14 @@ It is a normal settings section of Sunrice Admin. So changes are in its log, and
 - No subject, text, category or name of a workspace: a mailbox is read by others, and mail stays when access ends.
 - A button is the normal address of the page. It opens nothing by itself: they sign in, and the rule is asked.
 - **Whether they may see it is asked when the mail is sent**, not when it is queued. A colleague is asked for `tickets.answer` then. Nor is it sent when the ticket went on meanwhile: when it was answered, replied to, given to another or closed.
-- **The mail about an answer is also sent when staff closed the ticket since**: there is no mail about closing, so without it the customer never hears that there is an answer. It then says that the ticket is closed, and how to go on: write in it, or open a new one when the days to reopen are over. When the customer closed it, or wrote after the answer, they have been there, and it isn't sent.
+- **The mail about an answer is also sent when staff closed the ticket since**: the mail about closing is optional, so without it the customer never hears that there is an answer. It then says that the ticket is closed, and how to go on: write in it, or open a new one when the days to reopen are over. When the customer closed it, or wrote after the answer, they have been there, and it isn't sent.
 - To customers in the language they last wrote in, to staff in the default of the panel. Without this an Indonesian customer gets an English mail when an English colleague answers: a mail takes the language of who causes it (`src/Mail/CustomerMail.php:39`, tried), and a job can't read what a customer chose in their panel (tried).
 - Signed with the name of the panel of who gets it: that of customers for an answer and the end that comes, that of staff for the others.
 - Who answers such a mail reaches nobody here. It says so in one line.
 
 ## 9. Screens
 
-Both use the components of Sunrice Admin, so they look like the panels, dark mode included. Everything works on a phone 360 pixels wide: a list becomes rows with two lines, and the form stays under the conversation.
+Both use the components of Sunrice Admin, so they look like the panels, dark mode included. Both panels show the state with a label and an icon and keep replying separate from marking a ticket done. Everything works on a phone 360 pixels wide: a list becomes rows with two lines, and the form stays under the conversation.
 
 **A long ticket** shows its last 100 messages, and 100 more with each "Show older messages", on both sides. For customers only what they may read is counted, so nothing tells that there is a note.
 

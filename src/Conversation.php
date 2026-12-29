@@ -65,7 +65,7 @@ final class Conversation
     public function __construct(private readonly CustomerTickets $tickets, private readonly StaffTickets $all, private readonly ActivityLog $log) {}
 
     /**
-     * @param  array<mixed>  $input  what they sent: "workspace_id", null for their own account, "category", "subject", "body" and "files". Whatever else is in it is left alone
+     * @param  array<mixed>  $input  what they sent: "workspace_id", null for their own account, "category", "subject", "body", "files" and registered "fields". Whatever else is in it is left alone
      */
     public function open(Model&Authenticatable $opener, array $input): Ticket
     {
@@ -87,7 +87,8 @@ final class Conversation
         self::count($opener, 'tickets', self::TICKETS_AN_HOUR, __('You opened many tickets just now. Try again in an hour.'));
         $files = self::read($opener, $files);
 
-        $ticket = $this->write($files, function (Closure $keep) use ($opener, $typed, $workspace, $about): Ticket {
+        $choices = $input['fields'] ?? null;
+        $ticket = $this->write($files, function (Closure $keep) use ($opener, $typed, $workspace, $about, $choices): Ticket {
             $locked = self::lock($opener, $workspace);
             if ($workspace !== null && $locked?->roleOf($opener) === null) {
                 throw ValidationException::withMessages(['workspace_id' => $about]);
@@ -96,6 +97,7 @@ final class Conversation
 
             $ticket = (new Ticket)->turn(State::Open)->forceFill([
                 'workspace_id' => $locked?->id, 'owner_id' => $locked?->owner_id, 'opener_id' => $opener->getKey(),
+                'fields' => TicketFields::validate($opener, $locked, $choices),
                 'subject' => $typed['subject'], 'category' => $typed['category'] ?? null, 'locale' => app()->getLocale(),
             ]);
             $ticket->save();
@@ -150,9 +152,8 @@ final class Conversation
     {
         $body = self::typed('body', $body);
         $files = TicketFiles::read(TicketFiles::sent($files));
-        $isNews = false;
 
-        $this->manage('answered', $ticket, function (Ticket $ticket, Closure $keep) use ($staff, $body, $seen, &$isNews): array {
+        $this->manage('answered', $ticket, function (Ticket $ticket, Closure $keep) use ($staff, $body, $seen): array {
             self::stillThere($ticket);
             self::upToDate($ticket, $seen, __('There is something new in this ticket. Read it, and send your answer again.'));
             $this->tickets->readers($ticket) !== [] || throw ValidationException::withMessages(['body' => __('Nobody of the customer\'s side can read this ticket any more.')]);
@@ -161,11 +162,12 @@ final class Conversation
             }
             $isNews = $ticket->state !== State::Answered || $ticket->turned_at->lessThan(now()->subMinutes(self::SAME_NEWS));
             $ticket->turn(State::Answered)->save();
-            $keep(self::add($ticket, $staff, $body, Kind::Staff));
+            $message = self::add($ticket, $staff, $body, Kind::Staff);
+            $keep($message);
+            $isNews && self::tell(Occasion::Answered, $ticket, $message->id);
 
             return [];
         }, $files);
-        $isNews && self::tell(Occasion::Answered, $ticket);
     }
 
     /** Between staff. Nothing else of the ticket changes. */
@@ -183,7 +185,7 @@ final class Conversation
     /** @param  mixed  $seen  as with an answer: nobody closes what they haven't read */
     public function finish(Ticket $ticket, mixed $seen): void
     {
-        $this->manage('closed', $ticket, function (Ticket $ticket) use ($seen): ?array {
+        $changed = $this->manage('closed', $ticket, function (Ticket $ticket) use ($seen): ?array {
             self::upToDate($ticket, $seen, __('There is something new in this ticket. Read it before you close it.'));
 
             if ($ticket->state === State::Closed) {
@@ -193,6 +195,7 @@ final class Conversation
 
             return [];
         });
+        $changed && self::tell(Occasion::Resolved, $ticket);
     }
 
     /**
@@ -248,7 +251,15 @@ final class Conversation
     /** Closes one that nobody replied to. As with the mail, it is asked with the lock. */
     public function expire(int $ticket): bool
     {
-        return DB::transaction(fn (): bool => app(Closing::class)->toClose()->whereKey($ticket)->lockForUpdate()->first()?->turn(State::Closed)->save() === true, 3);
+        $closed = DB::transaction(function () use ($ticket): ?Ticket {
+            $due = app(Closing::class)->toClose()->whereKey($ticket)->lockForUpdate()->first();
+            $due?->turn(State::Closed)->save();
+
+            return $due;
+        }, 3);
+        $closed && self::tell(Occasion::Resolved, $closed);
+
+        return $closed !== null;
     }
 
     /**
@@ -266,6 +277,10 @@ final class Conversation
             $tickets = Ticket::query()->where('opener_id', $person)->orWhereIn('id', $wrote)->orderBy('id')->lockForUpdate()->get();
             foreach ($own = $tickets->where('opener_id', $person) as $ticket) {
                 $ticket->state === State::Closed || $ticket->turn(State::Closed);
+                // Account removal must also work before the fields migration.
+                if (isset($ticket->getAttributes()['fields'])) {
+                    $ticket->fields = null;
+                }
                 $ticket->forceFill(['subject' => null])->save();
             }
             Message::query()->whereIn('ticket_id', $own->modelKeys())->update(['body' => null]);
@@ -327,12 +342,14 @@ final class Conversation
      * @param  Closure(Ticket, Closure(Message): void): (array<string, mixed>|null)  $change  gives what else the log says, or null when there was nothing to do
      * @param  list<array{string, string}>  $files
      */
-    private function manage(string $did, Ticket $ticket, Closure $change, array $files = []): void
+    private function manage(string $did, Ticket $ticket, Closure $change, array $files = []): bool
     {
         $more = $this->write($files, fn (Closure $keep): ?array => $change($this->all->find($ticket->id, lock: true), $keep));
         if ($more !== null) {
             $this->log->record($did, 'ticket', $ticket->id, __('Ticket #:id', ['id' => $ticket->id]), $more);
         }
+
+        return $more !== null;
     }
 
     private static function upToDate(Ticket $ticket, mixed $seen, string $refusal): void
@@ -352,7 +369,10 @@ final class Conversation
             self::lock($actor, $ticket->workspace_id);
             $changed = $change($this->tickets->find($actor, $ticket->id, lock: true), $keep);
             // Who writes or closes it has seen our answer. With the lock, so it is never the mail of a later one that isn't sent.
-            TellAbout::outdate(Occasion::Answered, $ticket->id);
+            $last = $ticket->messages()->where('kind', Kind::Staff)->latest('id')->lockForUpdate()->first(['id']);
+            if ($last !== null) {
+                TellAbout::seen($ticket->id, $last->id);
+            }
 
             return $changed;
         });
@@ -398,10 +418,20 @@ final class Conversation
      * After the transaction, and never a reason for it to fail: what was
      * written is there, and whoever reads an error sends it again.
      */
-    private static function tell(Occasion $occasion, Ticket $ticket): bool
+    private static function tell(Occasion $occasion, Ticket $ticket, ?int $answer = null): bool
     {
-        return rescue(function () use ($occasion, $ticket): bool {
-            $mail = new TellAbout($occasion, $ticket->id);
+        $queued = true;
+        DB::afterCommit(function () use ($occasion, $ticket, $answer, &$queued): void {
+            $queued = self::queue($occasion, $ticket, $answer);
+        });
+
+        return $queued;
+    }
+
+    private static function queue(Occasion $occasion, Ticket $ticket, ?int $answer): bool
+    {
+        return rescue(function () use ($occasion, $ticket, $answer): bool {
+            $mail = new TellAbout($occasion, $ticket->id, $answer);
             try {
                 dispatch($mail);
             } catch (Throwable $e) {

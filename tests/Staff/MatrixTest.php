@@ -92,7 +92,7 @@ it('gives its permissions to no role by itself, and an alert when somebody gets 
     $this->artisan('migrate')->assertSuccessful(); // This makes the permissions, and the next one gives them.
     $this->artisan('sunrice:roles')->assertSuccessful();
     $names = StaffRole::query()->with('permissions')->get()->flatMap(fn (StaffRole $role) => $role->permissions->pluck('name'));
-    expect($names)->not->toBeEmpty()->and($names->filter(fn (string $name): bool => str_starts_with($name, 'tickets.'))->all())->toBe([])
+    expect($names)->not->toBeEmpty()->and($names->filter(fn (string $name): bool => str_starts_with($name, 'tickets.') || str_starts_with($name, 'notifications.'))->all())->toBe([])
         ->and(app(Panel::class)->getPrivilegedPermissions())->toContain('tickets.*');
 });
 
