@@ -86,6 +86,7 @@ final class TicketNotice
         $language = isset($rule['messages'][$locale]) ? $locale : 'en';
         $payload = [
             'occasion' => $notice->occasion->value, 'ticket' => $notice->ticket->id, 'number' => $notice->number, 'locale' => $locale,
+            'legacy' => str_starts_with($notice->identity, 'legacy:'),
             'copy' => array_diff_assoc($rule['messages'][$language], $notice->occasion->message($language)),
         ];
         foreach ($addresses as $address) {
@@ -93,18 +94,18 @@ final class TicketNotice
         }
     }
 
-    /** @param array{occasion:string,ticket:int, number:int, locale:string, person:?int, copy:array<string,string>} $payload */
+    /** @param array{occasion:string,ticket:int, number:int, legacy:bool, locale:string, person:?int, copy:array<string,string>} $payload */
     private static function prepare(array $payload, string $address): ?Closure
     {
         $occasion = Occasion::from($payload['occasion']);
         $ticket = app(Recipients::class)->ticket($payload['ticket']);
-        if ($ticket === null || TellAbout::isOld($occasion, $ticket->id, $payload['number'])) {
+        if ($ticket === null || TellAbout::isOld($occasion, $ticket->id, $payload['number'], $payload['legacy'])) {
             return null;
         }
         foreach (app(Recipients::class)->of($occasion, $ticket) as $person) {
             $id = $person instanceof Model ? People::id($person) : null;
             if ($id === $payload['person'] && self::address($person) === $address) {
-                $mail = new TicketMail($occasion, $ticket, $payload['number'], $payload['copy']);
+                $mail = new TicketMail($occasion, $ticket, $payload['number'], $payload['copy'], $payload['legacy']);
                 $mail->locale($payload['locale']);
 
                 $route = method_exists($person, 'routeNotificationFor') ? $person->routeNotificationFor('mail', $mail) : null;

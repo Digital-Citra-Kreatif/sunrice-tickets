@@ -66,7 +66,7 @@ final class TellAbout implements ShouldQueue
     {
         $recipients = app(Recipients::class);
         $ticket = $recipients->ticket($this->ticket);
-        $people = $ticket === null || self::isOld($this->occasion, $this->ticket, $this->number) ? [] : $recipients->of($this->occasion, $ticket);
+        $people = $ticket === null || self::isOld($this->occasion, $this->ticket, $this->number, $this->identity === null) ? [] : $recipients->of($this->occasion, $ticket);
         if ($ticket === null || $people === []) {
             return;
         }
@@ -81,7 +81,7 @@ final class TellAbout implements ShouldQueue
                 throw new RuntimeException('Tenant mail needs the notification tables.');
             }
             if ($this->occasion !== Occasion::Resolved) {
-                Notification::send($people, new TicketMail($this->occasion, $ticket, $this->number));
+                Notification::send($people, new TicketMail($this->occasion, $ticket, $this->number, legacy: $this->identity === null));
             }
 
             return;
@@ -129,18 +129,29 @@ final class TellAbout implements ShouldQueue
     }
 
     /** Whether the same happened again since. A cache that forgot it says no: rather two mails than none. */
-    public static function isOld(Occasion $occasion, int $ticket, int $number): bool
+    public static function isOld(Occasion $occasion, int $ticket, int $number, bool $legacy = false): bool
     {
         $last = Cache::get($key = self::key($occasion->value, $ticket));
         $seen = $occasion === Occasion::Answered ? Cache::get("{$key}:seen") : null;
 
+        // Old jobs counted queue events. Any new answer or closure supersedes them.
+        if ($legacy && $occasion === Occasion::Answered) {
+            $counter = Cache::get(self::key($occasion->value, $ticket, legacy: true));
+
+            return is_numeric($last) || is_numeric($seen) || (is_numeric($counter) && (int) $counter > $number);
+        }
+
         return (is_numeric($last) && (int) $last > $number) || (is_numeric($seen) && (int) $seen >= $number);
     }
 
-    private static function key(string $what, int $ticket): string
+    private static function key(string $what, int $ticket, bool $legacy = false): string
     {
         $context = app(Context::class);
         $scope = $context->tenant() === 'single' ? '' : $context->scope().':';
+
+        if (! $legacy && $what === Occasion::Answered->value) {
+            $what .= ':v2';
+        }
 
         return "sunrice-ticket-mail:{$scope}{$ticket}:{$what}";
     }

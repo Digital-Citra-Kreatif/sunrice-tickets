@@ -170,14 +170,22 @@ it('checks staff permission after assignment while delivery waits', function () 
     Notification::assertNotSentTo($assignee, TicketMail::class);
 });
 
+function legacyJob(TellAbout $job, int $number = 1): TellAbout
+{
+    $values = $job->__serialize();
+    unset($values["\0".TellAbout::class."\0tenant"], $values["\0".TellAbout::class."\0identity"]);
+    $values['number'] = $number;
+    $old = (new ReflectionClass(TellAbout::class))->newInstanceWithoutConstructor();
+    $old->__unserialize($values);
+
+    return $old;
+}
+
 it('keeps a queued legacy job and a legacy mail readable', function () {
     Queue::fake([TellAbout::class]);
     $ticket = ticket($this->ana);
     $job = Queue::pushed(TellAbout::class)->sole();
-    foreach (['tenant', 'identity'] as $name) {
-        (new ReflectionProperty(TellAbout::class, $name))->setValue($job, null);
-    }
-    unserialize(serialize($job))->handle();
+    legacyJob($job)->handle();
     expect(($this->history)()->sole()->status)->toBe('sent');
     $mail = new TicketMail(Occasion::Opened, $ticket, $job->number);
     expect(unserialize(serialize($mail))->toMail()->subject)->toBe("New ticket #{$ticket->id}");
@@ -273,4 +281,51 @@ it('keeps a later answer current when an earlier dispatch fails late', function 
     expect(TellAbout::isOld(Occasion::Answered, $ticket->id, $earlier->number))->toBeTrue();
     $later->handle();
     Notification::assertSentToTimes($this->ana, TicketMail::class, 1);
+});
+
+it('never compares a new answer id with a pre-upgrade counter', function () {
+    $ticket = ticket($this->ana);
+    $key = "sunrice-ticket-mail:{$ticket->id}:answered";
+    Cache::put($key, PHP_INT_MAX, now()->addDay());
+    answer($ticket);
+    Notification::assertSentToTimes($this->ana, TicketMail::class, 1);
+    expect(Cache::get($key))->toBe(PHP_INT_MAX);
+});
+
+it('checks old answer mail against its own counter until a new answer supersedes it', function () {
+    $ticket = ticket($this->ana);
+    Queue::fake([TellAbout::class]);
+    answer($ticket);
+    $key = "sunrice-ticket-mail:{$ticket->id}:answered";
+    $legacy = function (int $number) use ($ticket): TicketMail {
+        $mail = new TicketMail(Occasion::Answered, $ticket, $number);
+        $values = $mail->__serialize();
+        unset($values["\0".TicketMail::class."\0legacy"]);
+        $old = (new ReflectionClass(TicketMail::class))->newInstanceWithoutConstructor();
+        $old->__unserialize($values);
+
+        return $old;
+    };
+    Cache::forget($key.':v2');
+    Cache::put($key, 1000, now()->addDay());
+    expect($legacy(999)->shouldSend($this->ana))->toBeFalse()
+        ->and($legacy(1000)->shouldSend($this->ana))->toBeTrue();
+    $this->travel(2)->hours();
+    answer($ticket);
+    expect($legacy(1000)->shouldSend($this->ana))->toBeFalse();
+});
+
+it('rechecks a legacy answer after it enters the new delivery queue', function () {
+    $ticket = ticket($this->ana);
+    Queue::fake([TellAbout::class, Deliver::class]);
+    answer($ticket);
+    $key = "sunrice-ticket-mail:{$ticket->id}:answered";
+    Cache::forget($key.':v2');
+    Cache::put($key, PHP_INT_MAX, now()->addDay());
+    legacyJob(Queue::pushed(TellAbout::class)->sole(), PHP_INT_MAX)->handle();
+    $delivery = Queue::pushed(Deliver::class)->sole();
+    app(Conversation::class)->close($this->ana, $ticket);
+    app()->call([$delivery, 'handle']);
+    Notification::assertNotSentTo($this->ana, TicketMail::class);
+    expect(($this->history)()->where('event', 'tickets.customer.answered')->sole()->status)->toBe('skipped');
 });

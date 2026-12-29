@@ -2,7 +2,7 @@
 
 ## 0.2.0 (2026-12-29)
 
-Pause queue workers, run `composer require sunrice/tickets:^0.2`, then run `php artisan migrate` and `php artisan sunrice:assets` before resuming traffic and restarting workers. Keep the application key unchanged.
+Pause queue workers, run `composer require sunrice/tickets:^0.2`, then run `php artisan migrate` and `php artisan sunrice:assets` before resuming traffic and restarting workers. Keep the application key unchanged and leave the cache intact. Pending answer mail from 0.1.x still uses its own counters.
 
 - Apps can offer optional choices on the new ticket form. Both panels check access again before showing a selected value.
 - Status badges now pair icons with text. The reply and completion actions are easier to tell apart in both panels.

@@ -29,10 +29,14 @@ final class TicketMail extends CustomerMail
     /** @var array<string, string> Empty on mail queued before the upgrade. */
     private array $copy = [];
 
+    // Already queued notifications have no version flag.
+    private bool $legacy = true;
+
     /** @param array<string, string> $copy */
-    public function __construct(protected readonly Occasion $occasion, Ticket $ticket, protected readonly int $number, array $copy = [])
+    public function __construct(protected readonly Occasion $occasion, Ticket $ticket, protected readonly int $number, array $copy = [], bool $legacy = false)
     {
         parent::__construct();
+        $this->legacy = $legacy;
         $this->copy = $copy;
         $this->ticket = $ticket->id;
         // Not that of who causes it: a colleague who works in English answers an Indonesian customer.
@@ -48,7 +52,7 @@ final class TicketMail extends CustomerMail
     /** Whether they would still get it now, and no newer one says the same. */
     protected function isTrue(object $person): bool
     {
-        return ! TellAbout::isOld($this->occasion, $this->ticket, $this->number) && array_any(app(Recipients::class)->of($this->occasion, Ticket::query()->find($this->ticket)), fn (Model|AnonymousNotifiable $now): bool => match (true) {
+        return ! TellAbout::isOld($this->occasion, $this->ticket, $this->number, $this->legacy) && array_any(app(Recipients::class)->of($this->occasion, Ticket::query()->find($this->ticket)), fn (Model|AnonymousNotifiable $now): bool => match (true) {
             $now instanceof Model => $person instanceof Model && $now->is($person),
             default => $person instanceof AnonymousNotifiable && $now->routes === $person->routes,
         });
