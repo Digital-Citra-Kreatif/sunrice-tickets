@@ -1,10 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-29)
 
-- Ticket mail uses Sunrice Notifications. The five existing notices stay on by default. Add a rule to announce resolution. Pause workers, run `php artisan migrate` and `php artisan sunrice:assets`, then restart workers.
+Pause queue workers, run `composer require sunrice/tickets:^0.2`, then run `php artisan migrate` and `php artisan sunrice:assets` before resuming traffic and restarting workers. Keep the application key unchanged.
 
-- Apps can register optional selectors on new tickets. Both detail pages check access again before showing the chosen value. Run `php artisan migrate` and `php artisan sunrice:assets` after updating.
+- Apps can offer optional choices on the new ticket form. Both panels check access again before showing a selected value.
+- Status badges now pair icons with text. The reply and completion actions are easier to tell apart in both panels.
+- Ticket mail uses Sunrice Notifications. The five existing notices stay on by default. Staff can enable a sixth notice for tickets closed by staff or the scheduler. Delivery checks access and the destination again, including on retry.
 
 ## 0.1.1 (2026-12-25)
 

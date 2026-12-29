@@ -221,7 +221,7 @@ Sunrice Notifications registers these six events for the staff editor and the qu
 
 ## 9. Screens
 
-Both use the components of Sunrice Admin, so they look like the panels, dark mode included. Everything works on a phone 360 pixels wide: a list becomes rows with two lines, and the form stays under the conversation.
+Both use the components of Sunrice Admin, so they look like the panels, dark mode included. Both panels show the state with a label and an icon and keep replying separate from marking a ticket done. Everything works on a phone 360 pixels wide: a list becomes rows with two lines, and the form stays under the conversation.
 
 **A long ticket** shows its last 100 messages, and 100 more with each "Show older messages", on both sides. For customers only what they may read is counted, so nothing tells that there is a note.
 

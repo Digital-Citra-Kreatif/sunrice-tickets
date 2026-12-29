@@ -19,7 +19,14 @@ Support tickets for apps on [Sunrice SaaS](https://github.com/Digital-Citra-Krea
 
 ## Requirements
 
-PHP 8.4, Laravel 13, [`sunrice/admin`](https://packagist.org/packages/sunrice/admin) and [`sunrice/saas`](https://packagist.org/packages/sunrice/saas) 0.4.3 or later, with [`sunrice/account`](https://packagist.org/packages/sunrice/account) 0.3.16 or later for the sign-in of customers. PHP needs GD or Imagick for pictures. MySQL or MariaDB for an app with customers. No Node: the pages come built.
+PHP 8.4 or later in the 8.x series with DOM, Laravel 13 and these Sunrice packages:
+
+- [Admin](https://packagist.org/packages/sunrice/admin) `^0.8.26`
+- [SaaS](https://packagist.org/packages/sunrice/saas) `^0.4.3`
+- [Notifications](https://packagist.org/packages/sunrice/notifications) `^0.1`
+- [Account](https://packagist.org/packages/sunrice/account) `^0.3.16` for customer sign-in
+
+PHP needs GD or Imagick for pictures. MySQL or MariaDB for an app with customers. No Node: the pages come built.
 
 Tickets are between customers and staff, so they exist in multi-tenant only.
 
