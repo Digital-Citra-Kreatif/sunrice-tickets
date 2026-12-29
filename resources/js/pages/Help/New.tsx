@@ -10,6 +10,7 @@ interface Props {
     /** `reader` is the owner, who reads it too. Null when that is who writes. */
     workspaces: { id: number; name: string; reader: string | null }[];
     categories: string[];
+    fields?: Record<string, { name: string; label: string; options: { value: string; label: string }[] }[]>;
     /** What staff say above the form. */
     intro: string;
     limits: { subject: number; body: number; files: FileLimits | null };
@@ -19,17 +20,28 @@ interface Props {
 /** In the list beside the ids of workspaces. For the server it is null. */
 const ACCOUNT = 'account';
 
-export default function HelpNew({ url, workspaces, categories, intro, limits, impersonating }: Props) {
+export default function HelpNew({ url, workspaces, fields, categories, intro, limits, impersonating }: Props) {
     useBreadcrumbs([{ label: t('Help'), href: url }, { label: t('New ticket') }]);
     // Who has a workspace chooses, since that says who can read it. Until then it is undefined, and not sent.
-    const form = useForm<{ workspace_id?: string | null; category: string; subject: string; body: string; files: File[] }>({ workspace_id: workspaces.length === 0 ? null : undefined, category: '', subject: '', body: '', files: [] });
+    const form = useForm<{ workspace_id?: string | null; fields: Record<string, string>; category: string; subject: string; body: string; files: File[] }>({ workspace_id: workspaces.length === 0 ? null : undefined, fields: {}, category: '', subject: '', body: '', files: [] });
     const about = form.data.workspace_id;
     const workspace = workspaces.find(({ id }) => String(id) === about);
+    const choices = about === undefined ? [] : fields?.[about ?? ACCOUNT] ?? [];
     const send = (event: FormEvent) => {
         event.preventDefault();
         // With files everything is sent as text, and what isn't chosen yet would arrive as "my account".
         form.transform(({ workspace_id, ...data }) => (workspace_id === undefined ? data : { ...data, workspace_id }));
-        form.post(url, { preserveScroll: 'errors' });
+        form.post(url, {
+            preserveScroll: 'errors',
+            onError(errors) {
+                // The last option may have gone away, leaving no selector to clear.
+                const kept = { ...form.data.fields };
+                for (const name in kept) {
+                    if (errors[`fields.${name}`]) delete kept[name];
+                }
+                form.setData('fields', kept);
+            },
+        });
     };
 
     return (
@@ -43,7 +55,10 @@ export default function HelpNew({ url, workspaces, categories, intro, limits, im
                     <CardContent className="tickets:grid tickets:gap-5">
                         {workspaces.length > 0 && (
                             <Field id="workspace" label={t('What is it about?')} error={form.errors.workspace_id} help={reader()}>
-                                <Select value={about === null ? ACCOUNT : about ?? ''} onValueChange={(value: string) => form.setData('workspace_id', value === ACCOUNT ? null : value)}>
+                                <Select value={about === null ? ACCOUNT : about ?? ''} onValueChange={(value: string) => {
+                                    form.setData({ ...form.data, workspace_id: value === ACCOUNT ? null : value, fields: {} });
+                                    form.clearErrors('workspace_id', 'fields', ...Object.keys(form.data.fields).map(name => `fields.${name}` as const));
+                                }}>
                                     <SelectTrigger id="workspace" className="tickets:w-full" aria-invalid={form.errors.workspace_id !== undefined}><SelectValue placeholder={t('Choose…')} /></SelectTrigger>
                                     <SelectContent>
                                         {workspaces.map(({ id, name }) => <SelectItem key={id} value={String(id)}>{name}</SelectItem>)}
@@ -52,6 +67,23 @@ export default function HelpNew({ url, workspaces, categories, intro, limits, im
                                 </Select>
                             </Field>
                         )}
+                        {Object.entries(form.errors).map(([key, error]) => key.startsWith('fields.') && !choices.some(field => key === `fields.${field.name}`) && (
+                            <p key={key} role="alert" className="tickets:text-sm tickets:text-destructive">{error}</p>
+                        ))}
+                        {choices.map(({ name, label, options }) => (
+                            <Field key={name} id={`field-${name}`} label={label} error={form.errors[`fields.${name}`]}>
+                                <Select value={form.data.fields[name] ? `key-${form.data.fields[name]}` : 'none'} onValueChange={(value: string) => {
+                                    form.setData('fields', { ...form.data.fields, [name]: value === 'none' ? '' : value.slice(4) });
+                                    form.clearErrors(`fields.${name}`);
+                                }}>
+                                    <SelectTrigger id={`field-${name}`} className="tickets:w-full" aria-invalid={!!form.errors[`fields.${name}`]}><SelectValue /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="none">{t('No selection')}</SelectItem>
+                                        {options.map(option => <SelectItem key={option.value} value={`key-${option.value}`}>{option.label}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                            </Field>
+                        ))}
                         {categories.length > 0 && (
                             <Field id="category" label={t('Category')} error={form.errors.category}>
                                 <Select value={form.data.category} onValueChange={(value: string) => form.setData('category', value)}>

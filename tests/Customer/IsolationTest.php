@@ -134,6 +134,7 @@ it('notices when something of staff gets out', function (Closure $fault, string 
         }
     }), 'meanwhile', 'changes with what staff do'],
     'a ticket as it is in the database' => [fn () => Inertia::share('more', fn () => Ticket::query()->first()?->toArray()), 'as', 'shows a column'],
+    'raw selections' => [fn () => Inertia::share('fields', ['service' => '123']), 'as', 'shows a column'],
     'a priority by another name' => [fn () => Inertia::share('more', fn () => Ticket::query()->sum('priority')), 'meanwhile', 'changes with what staff do'],
     'who does it' => [fn () => Inertia::share('more', fn () => User::query()->find(Ticket::query()->max('assignee_id'))?->name), 'as', 'shows it'],
     'who does it, by number' => [fn () => Inertia::share('more', fn () => Ticket::query()->max('assignee_id')), 'meanwhile', 'changes with what staff do'],

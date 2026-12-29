@@ -1,4 +1,6 @@
 {
+    "This option is no longer available.": "Pilihan ini sudah tidak tersedia.",
+    "No selection": "Tidak dipilih",
     "1 customer waits for an answer.": "1 pelanggan menunggu balasan.",
     ":count tickets wait for an answer.": ":count tiket menunggu balasan.",
     ":name, the owner of :workspace, can read this too.": ":name, pemilik :workspace, juga bisa membaca tiket ini.",

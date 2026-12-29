@@ -21,8 +21,10 @@ use Sunrice\Tickets\Kind;
 use Sunrice\Tickets\Message;
 use Sunrice\Tickets\People;
 use Sunrice\Tickets\Ticket;
+use Sunrice\Tickets\TicketFields;
 use Sunrice\Tickets\TicketFiles;
 use Sunrice\Tickets\TicketsCustomerPlugin;
+use Sunrice\Tickets\TicketSelect;
 use Sunrice\Tickets\TicketSettings;
 use Sunrice\Tickets\Unseen;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -53,14 +55,16 @@ final class CustomerTicketsController
 
     public function create(Request $request): Response
     {
-        $user = $request->user();
+        $user = self::person($request);
+        $workspaces = Workspace::query()->accessibleTo($user)->with('owner')->orderBy('name')->orderBy('id')->get();
         $settings = app(TicketSettings::class);
 
         return Inertia::render('Tickets/Help/New', [
             'url' => self::url('index'),
             // With who will read it besides them: the owner, unless that is who writes.
-            'workspaces' => Workspace::query()->accessibleTo($user)->with('owner')->orderBy('name')->orderBy('id')->get()
+            'workspaces' => $workspaces
                 ->map(fn (Workspace $workspace): array => ['id' => $workspace->id, 'name' => Unseen::clean($workspace->name), 'reader' => $workspace->owner?->is($user) ? null : People::name($workspace->owner)])->all(),
+            ...TicketFields::form($user, $workspaces),
             'categories' => $settings->categories(),
             'intro' => $settings->intro,
             'limits' => ['subject' => Conversation::SUBJECT, 'body' => Conversation::BODY, 'files' => TicketFiles::limits()],
@@ -77,12 +81,14 @@ final class CustomerTicketsController
 
     public function show(Request $request, int $ticket): Response
     {
-        $found = $this->tickets->find($request->user(), $ticket);
+        $user = self::person($request);
+        $found = $this->tickets->find($user, $ticket);
         [$messages, $older] = $this->tickets->messages($found, $request->integer('messages'));
 
         return Inertia::render('Tickets/Help/Show', [
             'url' => self::url('index'),
             'ticket' => [...self::row($found), 'takesReplies' => $found->takesReplies()],
+            ...TicketFields::details($found, fn (TicketSelect $field, ?int $workspaceId, int $ownerId, string $key): ?string => $field->options($user, $workspaceId, $ownerId)[$key] ?? null),
             'messages' => self::said($messages, $request->user()),
             'older' => $older,
             'limits' => ['body' => Conversation::BODY, 'files' => TicketFiles::limits()],

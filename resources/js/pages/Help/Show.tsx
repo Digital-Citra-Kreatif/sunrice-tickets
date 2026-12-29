@@ -6,11 +6,11 @@ import type { ChangeEvent, FormEvent } from 'react';
 import { Conversation, type Message } from '../../conversation';
 import { Files, problem, type FileLimits } from '../../files';
 import { Field, OnlyLooking } from '../../form';
-import { State, subject, type Ticket } from '../../ticket';
+import { State, Details, subject, type Ticket } from '../../ticket';
 
-interface Props { url: string; ticket: Ticket & { takesReplies: boolean }; messages: Message[]; older: number | null; limits: { body: number; files: FileLimits | null }; impersonating: boolean }
+interface Props { details?: { label: string; text: string }[]; url: string; ticket: Ticket & { takesReplies: boolean }; messages: Message[]; older: number | null; limits: { body: number; files: FileLimits | null }; impersonating: boolean }
 
-export default function HelpShow({ url, ticket, messages, older, limits, impersonating }: Props) {
+export default function HelpShow({ url, ticket, details, messages, older, limits, impersonating }: Props) {
     useBreadcrumbs([{ label: t('Help'), href: url }, { label: `#${ticket.id}` }]);
     const closing = useForm({});
 
@@ -21,6 +21,7 @@ export default function HelpShow({ url, ticket, messages, older, limits, imperso
                 actions={ticket.state !== 'closed' && (
                     <Button variant="outline" disabled={closing.processing || impersonating} onClick={() => closing.post(`${url}/${ticket.id}/close`, { preserveScroll: true })}><Check aria-hidden="true" />{t('Mark as done')}</Button>
                 )} />
+            <Details items={details} />
             {impersonating && <OnlyLooking />}
             <Conversation messages={messages} older={older} files={`${url}/${ticket.id}/files`} />
             {ticket.takesReplies

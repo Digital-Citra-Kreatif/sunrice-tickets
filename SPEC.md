@@ -81,6 +81,12 @@ It is asked again at every request, for every page, file and write, and again wh
 - No id of a message is sent: a gap would show that there is a note.
 - The list goes by `turned_at`, which notes, priority and assignment never touch. `updated_at` is never sent, and no list goes by it.
 
+### Optional fields supplied by an app
+
+An app may register optional selectors through `TicketSelect`. The form offers only the choices allowed to the current person for their account or for each accessible workspace. Changing workspace clears the selection. At opening, after locking the person and workspace, `Conversation` checks each registered choice against fresh options for that person, workspace and owner. Unknown fields are ignored. A missing or forbidden option gives the same field error and saves nothing.
+
+The choice stays fixed. Only the detail pages may show its current label and value as plain text, after finding the ticket. Customers see only values still in their own options for the ticket's original scope. Staff need `tickets.view` and the app must authorize the value for that viewer. A deleted or inaccessible service disappears without a placeholder. No stored keys leave on detail pages, lists or mail. Removing the opener clears the choices.
+
 ## 4. What happens when
 
 | | From | To |
@@ -142,6 +148,7 @@ Three tables. The prefix is `support_`, since an app can have tickets of its own
 | `locale` | the language the customer last wrote in, for mails to them |
 | `subject` | 150 characters. null once removed |
 | `category` | the text as it was chosen, so that changing the list changes no ticket. Or null |
+| `fields` | Nullable JSON map from registered names to choice keys. No labels or copies of records |
 | `state`, `turned_at` | since when it has this state, and with `answered` the last answer. This one date gives who waits longest, when it closes and until when it reopens |
 | `warned_at` | when the mail before closing went out |
 | `priority` | -1, 0, 1 |

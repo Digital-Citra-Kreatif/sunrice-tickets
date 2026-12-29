@@ -25,7 +25,9 @@ use Sunrice\Tickets\Staff\StaffPermission;
 use Sunrice\Tickets\Staff\StaffTickets;
 use Sunrice\Tickets\State;
 use Sunrice\Tickets\Ticket;
+use Sunrice\Tickets\TicketFields;
 use Sunrice\Tickets\TicketFiles;
+use Sunrice\Tickets\TicketSelect;
 use Sunrice\Tickets\TicketSettings;
 use Sunrice\Tickets\TicketsStaffPlugin;
 use Sunrice\Tickets\Unseen;
@@ -77,6 +79,7 @@ final class StaffTicketsController
             'url' => self::url('index'),
             'filters' => array_filter($filters, fn (mixed $filter): bool => $filter !== null),
             'ticket' => [...self::rows([$found], $colleagues)[0], 'assigneeId' => isset($colleagues[$found->assignee_id ?? 0]) ? $found->assignee_id : null],
+            ...TicketFields::details($found, fn (TicketSelect $field, ?int $workspaceId, int $ownerId, string $key): ?string => $staff === null ? null : $field->forStaff($staff, $workspaceId, $ownerId, $key)),
             'messages' => $messages->map(fn (Message $message): array => [
                 'id' => $message->id, 'side' => $message->kind->value, 'name' => People::name($people[$message->author_id] ?? null),
                 'body' => $message->body,

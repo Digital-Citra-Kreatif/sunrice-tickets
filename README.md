@@ -56,6 +56,26 @@ php artisan sunrice:assets
 
 And [turn it on](#turning-it-on).
 
+## Optional choices on a new ticket
+
+An app can add one or more selectors. For example, an owner can choose a related service in the selected workspace. The [working example](workbench/app/RelatedService.php) uses the workbench's services table and its own `services.view` permission. [The tests](tests/Feature/FieldsTest.php) exercise both panels.
+
+After updating, run `php artisan migrate` and `php artisan sunrice:assets`. Implement [TicketSelect](src/TicketSelect.php) in your app and register it in `config/sunrice-tickets.php`. The container resolves each class.
+
+```php
+return [
+    'fields' => ['service' => App\Tickets\RelatedService::class],
+];
+```
+
+- Use a stable field name beginning with a lowercase letter, followed by lowercase letters, digits or underscores. Never reuse a name or choice key for a different purpose.
+- `label()` returns localized plain text, for example `__('Related service')`. Add `"Related service": "Layanan terkait"` to your app's Indonesian dictionary.
+- `options($customer, $workspaceId, $ownerId)` returns a small map of nonempty stable keys to plain text. Return only records this customer can see in that workspace and under that owner. For **My account** the workspace is null and the owner is the opener. Return an empty array to hide a field.
+- The form asks for options for the account and each accessible workspace. Switching workspace clears the choices. When the customer sends `fields[service]`, the server checks it against fresh options inside the opening transaction. Use a fresh database query and keep it free of side effects. Empty choices are optional and unregistered fields are ignored.
+- Customer details ask for options again using the current viewer and the owner recorded at opening. Staff details first require `tickets.view`, then call `forStaff($viewer, $workspaceId, $ownerId, $key)`. Check your own permission and the record's current workspace and ownership. Return a plain text value or null to omit it. Both methods must account for transfers and removed records.
+
+Only keys are saved. If access ends, a service disappears or the registration is removed, the conversation remains readable without the field. The keys stay out of lists, detail props and mail. Removing the opener clears the selections even if the app has stopped registering them.
+
 ## From nothing
 
 A new Laravel app with both panels. More about each package is in its own README.

@@ -13,7 +13,7 @@ use Sunrice\Tickets\Tickets;
 
 it('has no tickets for anybody in single tenant, and keeps those there are', function () {
     $ana = user('Ana');
-    $ticket = (new Ticket)->turn(State::Open)->forceFill(['opener_id' => $ana->id, 'locale' => 'en', 'subject' => 'Export fails']);
+    $ticket = (new Ticket)->turn(State::Open)->forceFill(['opener_id' => $ana->id, 'locale' => 'en', 'subject' => 'Export fails', 'fields' => ['service' => '1']]);
     $ticket->save();
     $ticket->messages()->forceCreate(['author_id' => $ana->id, 'kind' => Kind::Customer, 'body' => 'It stops.']);
 
@@ -34,11 +34,11 @@ it('has no tickets for anybody in single tenant, and keeps those there are', fun
 
 it('still removes what somebody wrote before it was single tenant', function () {
     $ana = user('Ana');
-    $ticket = (new Ticket)->turn(State::Open)->forceFill(['opener_id' => $ana->id, 'locale' => 'en', 'subject' => 'Export fails']);
+    $ticket = (new Ticket)->turn(State::Open)->forceFill(['opener_id' => $ana->id, 'locale' => 'en', 'subject' => 'Export fails', 'fields' => ['service' => '1']]);
     $ticket->save();
     $ticket->messages()->forceCreate(['author_id' => $ana->id, 'kind' => Kind::Customer, 'body' => 'It stops.']);
     $ana->delete();
-    expect([$ticket->refresh()->subject, $ticket->messages()->sole()->body])->toBe([null, null]);
+    expect([$ticket->refresh()->subject, $ticket->fields, $ticket->messages()->sole()->body])->toBe([null, null, null]);
 });
 
 it('has the command in the schedule, for files that the disk kept', function () {

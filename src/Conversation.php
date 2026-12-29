@@ -65,7 +65,7 @@ final class Conversation
     public function __construct(private readonly CustomerTickets $tickets, private readonly StaffTickets $all, private readonly ActivityLog $log) {}
 
     /**
-     * @param  array<mixed>  $input  what they sent: "workspace_id", null for their own account, "category", "subject", "body" and "files". Whatever else is in it is left alone
+     * @param  array<mixed>  $input  what they sent: "workspace_id", null for their own account, "category", "subject", "body", "files" and registered "fields". Whatever else is in it is left alone
      */
     public function open(Model&Authenticatable $opener, array $input): Ticket
     {
@@ -87,7 +87,8 @@ final class Conversation
         self::count($opener, 'tickets', self::TICKETS_AN_HOUR, __('You opened many tickets just now. Try again in an hour.'));
         $files = self::read($opener, $files);
 
-        $ticket = $this->write($files, function (Closure $keep) use ($opener, $typed, $workspace, $about): Ticket {
+        $choices = $input['fields'] ?? null;
+        $ticket = $this->write($files, function (Closure $keep) use ($opener, $typed, $workspace, $about, $choices): Ticket {
             $locked = self::lock($opener, $workspace);
             if ($workspace !== null && $locked?->roleOf($opener) === null) {
                 throw ValidationException::withMessages(['workspace_id' => $about]);
@@ -96,6 +97,7 @@ final class Conversation
 
             $ticket = (new Ticket)->turn(State::Open)->forceFill([
                 'workspace_id' => $locked?->id, 'owner_id' => $locked?->owner_id, 'opener_id' => $opener->getKey(),
+                'fields' => TicketFields::validate($opener, $locked, $choices),
                 'subject' => $typed['subject'], 'category' => $typed['category'] ?? null, 'locale' => app()->getLocale(),
             ]);
             $ticket->save();
@@ -266,7 +268,7 @@ final class Conversation
             $tickets = Ticket::query()->where('opener_id', $person)->orWhereIn('id', $wrote)->orderBy('id')->lockForUpdate()->get();
             foreach ($own = $tickets->where('opener_id', $person) as $ticket) {
                 $ticket->state === State::Closed || $ticket->turn(State::Closed);
-                $ticket->forceFill(['subject' => null])->save();
+                $ticket->forceFill(['subject' => null, 'fields' => null])->save();
             }
             Message::query()->whereIn('ticket_id', $own->modelKeys())->update(['body' => null]);
             Message::query()->where('author_id', $person)->where('kind', Kind::Customer)->update(['body' => null]);

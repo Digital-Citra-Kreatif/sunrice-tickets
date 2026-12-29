@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Apps can register optional selectors on new tickets. Both detail pages check access again before showing the chosen value. Run `php artisan migrate` and `php artisan sunrice:assets` after updating.
+
 ## 0.1.1 (2026-12-25)
 
 Update with `composer update sunrice/tickets sunrice/account`, then `php artisan sunrice:assets`. There is nothing to migrate.

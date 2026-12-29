@@ -32,3 +32,18 @@ export function since(moment: string): string {
 
     return new Intl.NumberFormat(language(), { style: 'unit', unit, unitDisplay: 'long' }).format(Math.floor(seconds / size));
 }
+
+export function Details({ items }: { items?: { label: string; text: string }[] }) {
+    if (!items?.length) return null;
+
+    return (
+        <dl className="tickets:grid tickets:gap-2 tickets:text-sm tickets:[overflow-wrap:anywhere]">
+            {items.map(({ label, text }, index) => (
+                <div key={index} className="tickets:flex tickets:flex-wrap tickets:gap-x-3">
+                    <dt className="tickets:text-muted-foreground">{label}</dt>
+                    <dd className="tickets:font-medium">{text}</dd>
+                </div>
+            ))}
+        </dl>
+    );
+}

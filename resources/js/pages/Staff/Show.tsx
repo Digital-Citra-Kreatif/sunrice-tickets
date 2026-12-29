@@ -7,12 +7,13 @@ import { Conversation, type Message } from '../../conversation';
 import { Files, problem, type FileLimits } from '../../files';
 import { Field, OnlyLooking, Warning } from '../../form';
 import { about, address, Priority, Turn, waits, type Filters, type Ticket } from '../../staff';
-import { day, subject } from '../../ticket';
+import { day, Details, subject } from '../../ticket';
 
 interface Person { name: string; email: string; since: string | null; /** Their page, for who may open it. */ url: string | null }
 type Said = Message & { id: number };
 
 interface Props {
+    details?: { label: string; text: string }[];
     url: string;
     filters: Filters;
     ticket: Ticket & { assigneeId: number | null };
@@ -44,7 +45,7 @@ export default function StaffShow(props: Props) {
     return <Desk key={props.ticket.id} {...props} />;
 }
 
-function Desk({ url, filters, ticket, messages, older, customer, workspace, owner, plan, readers, others, next, colleagues, categories, limits, removed, may, impersonating }: Props) {
+function Desk({ url, filters, ticket, details, messages, older, customer, workspace, owner, plan, readers, others, next, colleagues, categories, limits, removed, may, impersonating }: Props) {
     useBreadcrumbs([{ label: t('Tickets'), href: address(url, filters) }, { label: `#${ticket.id}` }]);
     const at = (page: string) => address(`${url}/${ticket.id}${page}`, filters);
     // What was there when they began to read. What came later is marked, and has to be shown once before an answer goes out.
@@ -108,6 +109,7 @@ function Desk({ url, filters, ticket, messages, older, customer, workspace, owne
                         {next !== null && <Button variant="outline" asChild><Link href={address(`${url}/${next}`, filters)}>{t('Next ticket')}<ArrowRight aria-hidden="true" /></Link></Button>}
                     </>
                 )} />
+            <Details items={details} />
             {impersonating && <OnlyLooking />}
             <div className="tickets:grid tickets:grid-cols-1 tickets:items-start tickets:gap-6 tickets:xl:grid-cols-[minmax(0,1fr)_20rem]">
                 <div className="tickets:flex tickets:min-w-0 tickets:flex-col tickets:gap-6">
