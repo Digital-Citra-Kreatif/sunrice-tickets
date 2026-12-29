@@ -1,7 +1,7 @@
 import { t } from '@imajiner/admin-sdk';
 import { Button, Card, CardContent, CardFooter, CardHeader, CardTitle, PageHeader, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Textarea, useBreadcrumbs, useUnsavedChanges } from '@imajiner/admin-sdk/ui';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { ArrowRight, Check, LockKeyhole } from 'lucide-react';
+import { ArrowRight, CircleCheck, LockKeyhole } from 'lucide-react';
 import { useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { Conversation, type Message } from '../../conversation';
 import { Files, problem, type FileLimits } from '../../files';
@@ -105,7 +105,7 @@ function Desk({ url, filters, ticket, details, messages, older, customer, worksp
                 )}
                 actions={(
                     <>
-                        {may.answer && ticket.state !== 'closed' && <Button variant="outline" disabled={closing.processing || disabled} onClick={close}><Check aria-hidden="true" />{t('Mark as done')}</Button>}
+                        {may.answer && ticket.state !== 'closed' && <Button variant="outline" className="ticket-complete" disabled={closing.processing || disabled} onClick={close}><CircleCheck aria-hidden="true" />{t('Mark as done')}</Button>}
                         {next !== null && <Button variant="outline" asChild><Link href={address(`${url}/${next}`, filters)}>{t('Next ticket')}<ArrowRight aria-hidden="true" /></Link></Button>}
                     </>
                 )} />
@@ -127,8 +127,8 @@ function Desk({ url, filters, ticket, details, messages, older, customer, worksp
                                     <Files form={answer} limits={limits.files} />
                                 </CardContent>
                                 <CardFooter className="tickets:flex-wrap tickets:gap-2">
-                                    {next !== null && <Button type="submit" className="tickets:max-sm:w-full" disabled={unready}>{t('Send, then the next one')}<ArrowRight aria-hidden="true" /></Button>}
-                                    <Button type={next === null ? 'submit' : 'button'} variant={next === null ? 'default' : 'outline'} className="tickets:max-sm:w-full" disabled={unready} onClick={next === null ? undefined : () => send(false)}>{t('Send answer')}</Button>
+                                    {next !== null && <Button type="submit" className="ticket-action tickets:max-sm:w-full" disabled={unready}>{t('Send, then the next one')}<ArrowRight aria-hidden="true" /></Button>}
+                                    <Button type={next === null ? 'submit' : 'button'} variant={next === null ? 'default' : 'outline'} className={`tickets:max-sm:w-full ${next === null ? 'ticket-action' : ''}`} disabled={unready} onClick={next === null ? undefined : () => send(false)}>{t('Send answer')}</Button>
                                 </CardFooter>
                             </Card>
                         </form>
@@ -142,7 +142,7 @@ function Desk({ url, filters, ticket, details, messages, older, customer, worksp
                                         <Textarea id="note" required rows={2} maxLength={limits.body} className="tickets:bg-card" value={note.data.note} aria-invalid={note.errors.note !== undefined || unsaved} onChange={(e: ChangeEvent<HTMLTextAreaElement>) => { note.setData('note', e.target.value); setUnsaved(false); }} />
                                     </Field>
                                 </CardContent>
-                                <CardFooter><Button type="submit" variant="outline" className="tickets:max-sm:w-full" disabled={note.processing || disabled}>{t('Save note')}</Button></CardFooter>
+                                <CardFooter><Button type="submit" variant="outline" className="tickets:max-sm:w-full" disabled={note.processing || disabled}><LockKeyhole aria-hidden="true" />{t('Save note')}</Button></CardFooter>
                             </Card>
                         </form>
                     )}

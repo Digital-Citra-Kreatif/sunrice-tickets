@@ -17,3 +17,35 @@
     --color-destructive: var(--destructive);
     --color-border: var(--border);
 }
+
+/* Keep the panel's buttons, with separate colours for sending and finishing. */
+.ticket-action {
+    @apply tickets:bg-blue-700 tickets:text-white tickets:hover:bg-blue-800
+        tickets:dark:bg-blue-300 tickets:dark:text-blue-950 tickets:dark:hover:bg-blue-200;
+}
+
+.ticket-complete {
+    @apply tickets:border-emerald-600 tickets:bg-emerald-50 tickets:text-emerald-900
+        tickets:hover:bg-emerald-100 tickets:hover:border-emerald-700
+        tickets:dark:border-emerald-500 tickets:dark:bg-emerald-950 tickets:dark:text-emerald-200
+        tickets:dark:hover:bg-emerald-900;
+}
+
+:is(.ticket-action, .ticket-complete):focus-visible {
+    outline: 2px solid var(--foreground);
+    outline-offset: 3px;
+}
+
+:is(.ticket-action, .ticket-complete):disabled {
+    background: var(--muted);
+    color: var(--muted-foreground);
+    border-color: var(--border);
+    box-shadow: none;
+    opacity: 1;
+}
+
+.ticket-row:has(a:focus-visible) {
+    background: var(--accent-tint);
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+}

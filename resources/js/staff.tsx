@@ -1,6 +1,6 @@
 import { t } from '@imajiner/admin-sdk';
 import { Badge } from '@imajiner/admin-sdk/ui';
-import { since, type Ticket as Shown } from './ticket';
+import { since, Status, type Ticket as Shown } from './ticket';
 
 /** What staff see of a ticket (PHP: Http\StaffTicketsController::rows()). */
 export interface Ticket extends Shown { category: string | null; priority: number; customer: string; /** Null: it is about their own account. */ workspace: string | null; /** Null: nobody. */ assignee: string | null }
@@ -18,11 +18,7 @@ export const about = (ticket: Ticket) => ticket.workspace ?? t('Own account');
 
 /** What is to be done stands out. */
 export function Turn({ state }: { state: Ticket['state'] }) {
-    switch (state) {
-        case 'open': return <Badge>{t('To answer')}</Badge>;
-        case 'answered': return <Badge variant="secondary">{t('Waiting for the customer')}</Badge>;
-        case 'closed': return <Badge variant="outline">{t('Closed')}</Badge>;
-    }
+    return <Status state={state} label={{ open: t('To answer'), answered: t('Waiting for the customer'), closed: t('Closed') }[state]} />;
 }
 
 /** Most have the normal one, so that says nothing. */

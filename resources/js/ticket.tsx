@@ -1,18 +1,30 @@
 import { t } from '@imajiner/admin-sdk';
 import { Badge } from '@imajiner/admin-sdk/ui';
+import { CircleCheck, Clock3, MessageSquareReply } from 'lucide-react';
 
 /** What a customer is told of a ticket (PHP: Http\CustomerTicketsController::row()). The subject is null once it was removed. */
 export interface Ticket { id: number; subject: string | null; state: 'open' | 'answered' | 'closed'; /** Since when it has this state. */ turned: string }
 
 export const subject = (ticket: Ticket) => ticket.subject ?? t('Removed');
 
-/** An answer is what a customer looks for, so it stands out. */
+/** The same state has a different label on each side of the conversation. */
+export function Status({ state, label }: { state: Ticket['state']; label: string }) {
+    const styles = {
+        open: { Icon: Clock3, variant: 'warning', tone: 'tickets:text-amber-900! tickets:dark:text-amber-300!' },
+        answered: { Icon: MessageSquareReply, variant: 'ghost', tone: 'tickets:bg-blue-500/10 tickets:text-blue-800! tickets:dark:text-blue-300!' },
+        closed: { Icon: CircleCheck, variant: 'success', tone: 'tickets:text-emerald-800! tickets:dark:text-emerald-300!' },
+    } as const;
+    const { Icon, variant, tone } = styles[state];
+
+    return (
+        <Badge variant={variant} className={`tickets:gap-1.5 tickets:py-1 tickets:text-[0.8125rem] tickets:font-semibold ${tone}`}>
+            <Icon aria-hidden="true" className="tickets:size-3.5!" />{label}
+        </Badge>
+    );
+}
+
 export function State({ state }: { state: Ticket['state'] }) {
-    switch (state) {
-        case 'open': return <Badge variant="secondary">{t('Waiting for us')}</Badge>;
-        case 'answered': return <Badge variant="success">{t('Answered')}</Badge>;
-        case 'closed': return <Badge variant="outline">{t('Closed')}</Badge>;
-    }
+    return <Status state={state} label={{ open: t('Waiting for us'), answered: t('Answered'), closed: t('Closed') }[state]} />;
 }
 
 const language = () => document.documentElement.lang || undefined;

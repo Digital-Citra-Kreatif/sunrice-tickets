@@ -100,7 +100,7 @@ export default function HelpNew({ url, workspaces, fields, categories, intro, li
                         </Field>
                         <Files form={form} limits={limits.files} />
                     </CardContent>
-                    <CardFooter><Button type="submit" className="tickets:max-sm:w-full" disabled={form.processing || impersonating || problem(form.data.files, limits.files) !== undefined}>{t('Send ticket')}</Button></CardFooter>
+                    <CardFooter><Button type="submit" className="ticket-action tickets:max-sm:w-full" disabled={form.processing || impersonating || problem(form.data.files, limits.files) !== undefined}>{t('Send ticket')}</Button></CardFooter>
                 </Card>
             </form>
         </div>

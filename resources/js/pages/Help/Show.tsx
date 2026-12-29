@@ -1,7 +1,7 @@
 import { t } from '@imajiner/admin-sdk';
 import { Button, Card, CardContent, CardFooter, PageHeader, Textarea, useBreadcrumbs } from '@imajiner/admin-sdk/ui';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { Check } from 'lucide-react';
+import { CircleCheck, Send } from 'lucide-react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { Conversation, type Message } from '../../conversation';
 import { Files, problem, type FileLimits } from '../../files';
@@ -17,9 +17,9 @@ export default function HelpShow({ url, ticket, details, messages, older, limits
     return (
         <div className="tickets:flex tickets:max-w-3xl tickets:flex-col tickets:gap-6">
             <Head title={`#${ticket.id} ${subject(ticket)}`} />
-            <PageHeader title={<span className="tickets:block tickets:whitespace-normal tickets:[overflow-wrap:anywhere]">{subject(ticket)}</span>} description={<span className="tickets:flex tickets:items-center tickets:gap-2">#{ticket.id} <State state={ticket.state} /></span>}
+            <PageHeader title={<span className="tickets:block tickets:whitespace-normal tickets:[overflow-wrap:anywhere]">{subject(ticket)}</span>} description={<span className="tickets:flex tickets:flex-wrap tickets:items-center tickets:gap-2">#{ticket.id} <State state={ticket.state} /></span>}
                 actions={ticket.state !== 'closed' && (
-                    <Button variant="outline" disabled={closing.processing || impersonating} onClick={() => closing.post(`${url}/${ticket.id}/close`, { preserveScroll: true })}><Check aria-hidden="true" />{t('Mark as done')}</Button>
+                    <Button variant="outline" className="ticket-complete" disabled={closing.processing || impersonating} onClick={() => closing.post(`${url}/${ticket.id}/close`, { preserveScroll: true })}><CircleCheck aria-hidden="true" />{t('Mark as done')}</Button>
                 )} />
             <Details items={details} />
             {impersonating && <OnlyLooking />}
@@ -29,7 +29,7 @@ export default function HelpShow({ url, ticket, details, messages, older, limits
                 : (
                     <div className="tickets:flex tickets:flex-wrap tickets:items-center tickets:justify-between tickets:gap-3 tickets:text-sm tickets:text-muted-foreground">
                         <p>{t('This ticket is closed. Do you still need help?')}</p>
-                        <Button variant="outline" asChild><Link href={`${url}/new`}>{t('Open a new ticket')}</Link></Button>
+                        <Button className="ticket-action" asChild><Link href={`${url}/new`}>{t('Open a new ticket')}</Link></Button>
                     </div>
                 )}
         </div>
@@ -52,7 +52,7 @@ function Reply({ url, closed, limits, disabled }: { url: string; closed: boolean
                     </Field>
                     <Files form={form} limits={limits.files} />
                 </CardContent>
-                <CardFooter><Button type="submit" className="tickets:max-sm:w-full" disabled={form.processing || disabled || problem(form.data.files, limits.files) !== undefined}>{t('Send reply')}</Button></CardFooter>
+                <CardFooter><Button type="submit" className="ticket-action tickets:max-sm:w-full" disabled={form.processing || disabled || problem(form.data.files, limits.files) !== undefined}><Send aria-hidden="true" />{t('Send reply')}</Button></CardFooter>
             </Card>
         </form>
     );
