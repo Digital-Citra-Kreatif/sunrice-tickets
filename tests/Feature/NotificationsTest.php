@@ -42,8 +42,9 @@ it('shares one editor, with only safe samples, restricted routing and a separate
     ticket($this->ana, subject: 'PRIVATE-SUBJECT', body: 'PRIVATE-BODY', files: [pdf('PRIVATE.pdf')]);
     desk($limited)->get($this->url)->assertForbidden();
     $page = props(desk($editor)->get($this->url));
-    expect($page['history'])->toBe([])->and($page['events'])->toHaveCount(6);
-    foreach ($page['events'] as $key => $event) {
+    $events = array_filter($page['events'], fn (string $key): bool => str_starts_with($key, 'tickets.'), ARRAY_FILTER_USE_KEY);
+    expect($page['history'])->toBe([])->and($events)->toHaveCount(6);
+    foreach ($events as $key => $event) {
         expect($event['providersOnly'])->toBeTrue()
             ->and($event['recipients'])->toBe([str_starts_with($key, 'tickets.staff.') ? 'staff' : 'customer'])
             ->and($event['attachments'])->toBe([])
@@ -60,6 +61,35 @@ it('shares one editor, with only safe samples, restricted routing and a separate
     }
     desk($editor)->postJson($this->url, ['action' => 'test', 'rule' => $rule])->assertForbidden();
     desk($manager)->postJson($this->url, ['action' => 'retry', 'key' => $page['history'][0]->id])->assertForbidden();
+});
+
+it('names the events, recipients and values in the language of the panel, and keeps the name of a saved rule', function () {
+    $rule = [...$this->store->rules()[$this->key], 'name' => 'Our own name'];
+    $this->store->save(null, $rule);
+    $events = app(Registry::class);
+    app()->setLocale('en');
+    $english = $events->get('tickets.customer.closing')->editor();
+    expect($english['label'])->toBe('Tickets · Closing reminder')
+        ->and($english['labels'])->toBe(['fields' => ['ticket' => 'Ticket number', 'day' => 'Closing date'], 'recipients' => ['customer' => 'Customer'], 'attachments' => []])
+        ->and($english['overlap'])->toContain('Only the first in the list that matches is sent.');
+    app()->setLocale('id');
+    $indonesian = $events->get('tickets.staff.opened')->editor();
+    expect($indonesian['label'])->toBe('Tiket · Tiket baru')
+        ->and($indonesian['labels'])->toBe(['fields' => ['ticket' => 'Nomor tiket'], 'recipients' => ['staff' => 'Admin tiket'], 'attachments' => []])
+        ->and($indonesian['overlap'])->toContain('Hanya satu yang dikirim')
+        ->and(array_column($this->store->rules(), 'name'))->toContain('Our own name', 'Tiket · Tiket baru');
+});
+
+it('sends the first of several matching rules, as the editor says', function () {
+    $rule = $this->store->rules()[$this->key];
+    foreach (['One', 'Two'] as $subject) {
+        $this->store->save(null, array_replace_recursive($rule, ['messages' => ['en' => ['subject' => $subject]]]));
+    }
+    $this->store->save($this->key, [...$rule, 'enabled' => false]);
+    $first = collect($this->store->rules())->first(fn (array $rule): bool => $rule['event'] === 'tickets.staff.opened' && $rule['enabled']);
+    ticket($this->ana);
+    Notification::assertSentOnDemandTimes(TicketMail::class, 1);
+    Notification::assertSentOnDemand(TicketMail::class, fn (TicketMail $mail): bool => $mail->toMail()->subject === $first['messages']['en']['subject']);
 });
 
 it('uses edited copy on the array transport once, retaining the trusted link and no attachments', function () {

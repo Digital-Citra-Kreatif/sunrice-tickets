@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+Update with `composer update sunrice/tickets sunrice/notifications`, then `php artisan sunrice:assets`. There is nothing to migrate.
+
+- **Settings → Email notifications** has names in the panel's language for the recipients and for the ticket number and closing date that a mail can have. When several active notifications use the same event, it says that only the first that matches is sent. Saved notifications keep their names. This needs Sunrice Notifications 0.1.2 or later in the 0.1 series.
+
 ## 0.2.0 (2026-12-29)
 
 Pause queue workers, run `composer require sunrice/tickets:^0.2`, then run `php artisan migrate` and `php artisan sunrice:assets` before resuming traffic and restarting workers. Keep the application key unchanged and leave the cache intact. Pending answer mail from 0.1.x still uses its own counters.
