@@ -4,10 +4,11 @@
     "description": "The pages: a bundle built into dist/ and shipped with the sunrice/tickets Composer package.",
     "type": "module",
     "scripts": {
-        "build": "tsc --noEmit && vite build"
+        "build": "tsc --noEmit && vite build",
+        "test": "node --test tests/Pages/*.test.mjs"
     },
     "devDependencies": {
-        "@imajiner/admin-sdk": "0.8.23",
+        "@imajiner/admin-sdk": "0.8.31",
         "@inertiajs/react": "^3.0.0",
         "@tailwindcss/vite": "^4.0.0",
         "@types/react": "^19.0.0",

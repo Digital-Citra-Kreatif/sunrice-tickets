@@ -1,9 +1,9 @@
 import { t } from '@imajiner/admin-sdk';
-import { Button, Card, CardContent, CardFooter, Input, PageHeader, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Textarea, useBreadcrumbs } from '@imajiner/admin-sdk/ui';
+import { Button, Card, CardContent, CardFooter, Input, PageHeader, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Textarea, useBreadcrumbs, useUnsavedChanges } from '@imajiner/admin-sdk/ui';
 import { Head, useForm } from '@inertiajs/react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { Files, problem, type FileLimits } from '../../files';
-import { Field, OnlyLooking } from '../../form';
+import { Field, OnlyLooking, showRefused } from '../../form';
 
 interface Props {
     url: string;
@@ -24,6 +24,7 @@ export default function HelpNew({ url, workspaces, fields, categories, intro, li
     useBreadcrumbs([{ label: t('Help'), href: url }, { label: t('New ticket') }]);
     // Who has a workspace chooses, since that says who can read it. Until then it is undefined, and not sent.
     const form = useForm<{ workspace_id?: string | null; fields: Record<string, string>; category: string; subject: string; body: string; files: File[] }>({ workspace_id: workspaces.length === 0 ? null : undefined, fields: {}, category: '', subject: '', body: '', files: [] });
+    useUnsavedChanges(form.isDirty);
     const about = form.data.workspace_id;
     const workspace = workspaces.find(({ id }) => String(id) === about);
     const choices = about === undefined ? [] : fields?.[about ?? ACCOUNT] ?? [];
@@ -40,6 +41,7 @@ export default function HelpNew({ url, workspaces, fields, categories, intro, li
                     if (errors[`fields.${name}`]) delete kept[name];
                 }
                 form.setData('fields', kept);
+                showRefused();
             },
         });
     };
@@ -50,21 +52,21 @@ export default function HelpNew({ url, workspaces, fields, categories, intro, li
             <PageHeader title={t('New ticket')} />
             {impersonating && <OnlyLooking />}
             {intro !== '' && <p className="tickets:text-sm tickets:whitespace-pre-line tickets:text-muted-foreground tickets:[overflow-wrap:anywhere]">{intro}</p>}
-            <form onSubmit={send}>
+            <form noValidate onSubmit={send}>
                 <Card>
                     <CardContent className="tickets:grid tickets:gap-5">
                         {workspaces.length > 0 && (
-                            <Field id="workspace" label={t('What is it about?')} error={form.errors.workspace_id} help={reader()}>
-                                <Select value={about === null ? ACCOUNT : about ?? ''} onValueChange={(value: string) => {
+                            <Field id="workspace" label={t('What is it about?')} required error={form.errors.workspace_id} help={reader()}>
+                                {(control) => <Select value={about === null ? ACCOUNT : about ?? ''} onValueChange={(value: string) => {
                                     form.setData({ ...form.data, workspace_id: value === ACCOUNT ? null : value, fields: {} });
                                     form.clearErrors('workspace_id', 'fields', ...Object.keys(form.data.fields).map(name => `fields.${name}` as const));
                                 }}>
-                                    <SelectTrigger id="workspace" className="tickets:w-full" aria-invalid={form.errors.workspace_id !== undefined}><SelectValue placeholder={t('Choose…')} /></SelectTrigger>
+                                    <SelectTrigger {...control} className="tickets:w-full"><SelectValue placeholder={t('Choose…')} /></SelectTrigger>
                                     <SelectContent>
                                         {workspaces.map(({ id, name }) => <SelectItem key={id} value={String(id)}>{name}</SelectItem>)}
                                         <SelectItem value={ACCOUNT}>{t('My account')}</SelectItem>
                                     </SelectContent>
-                                </Select>
+                                </Select>}
                             </Field>
                         )}
                         {Object.entries(form.errors).map(([key, error]) => key.startsWith('fields.') && !choices.some(field => key === `fields.${field.name}`) && (
@@ -72,31 +74,31 @@ export default function HelpNew({ url, workspaces, fields, categories, intro, li
                         ))}
                         {choices.map(({ name, label, options }) => (
                             <Field key={name} id={`field-${name}`} label={label} error={form.errors[`fields.${name}`]}>
-                                <Select value={form.data.fields[name] ? `key-${form.data.fields[name]}` : 'none'} onValueChange={(value: string) => {
+                                {(control) => <Select value={form.data.fields[name] ? `key-${form.data.fields[name]}` : 'none'} onValueChange={(value: string) => {
                                     form.setData('fields', { ...form.data.fields, [name]: value === 'none' ? '' : value.slice(4) });
                                     form.clearErrors(`fields.${name}`);
                                 }}>
-                                    <SelectTrigger id={`field-${name}`} className="tickets:w-full" aria-invalid={!!form.errors[`fields.${name}`]}><SelectValue /></SelectTrigger>
+                                    <SelectTrigger {...control} className="tickets:w-full"><SelectValue /></SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="none">{t('No selection')}</SelectItem>
                                         {options.map(option => <SelectItem key={option.value} value={`key-${option.value}`}>{option.label}</SelectItem>)}
                                     </SelectContent>
-                                </Select>
+                                </Select>}
                             </Field>
                         ))}
                         {categories.length > 0 && (
-                            <Field id="category" label={t('Category')} error={form.errors.category}>
-                                <Select value={form.data.category} onValueChange={(value: string) => form.setData('category', value)}>
-                                    <SelectTrigger id="category" className="tickets:w-full" aria-invalid={form.errors.category !== undefined}><SelectValue placeholder={t('Choose…')} /></SelectTrigger>
+                            <Field id="category" label={t('Category')} required error={form.errors.category}>
+                                {(control) => <Select value={form.data.category} onValueChange={(value: string) => form.setData('category', value)}>
+                                    <SelectTrigger {...control} className="tickets:w-full"><SelectValue placeholder={t('Choose…')} /></SelectTrigger>
                                     <SelectContent>{categories.map((category) => <SelectItem key={category} value={category}>{category}</SelectItem>)}</SelectContent>
-                                </Select>
+                                </Select>}
                             </Field>
                         )}
-                        <Field id="subject" label={t('Subject')} error={form.errors.subject}>
-                            <Input id="subject" required maxLength={limits.subject} autoComplete="off" value={form.data.subject} aria-invalid={form.errors.subject !== undefined} onChange={(e: ChangeEvent<HTMLInputElement>) => form.setData('subject', e.target.value)} />
+                        <Field id="subject" label={t('Subject')} required error={form.errors.subject}>
+                            {(control) => <Input {...control} maxLength={limits.subject} autoComplete="off" value={form.data.subject} onChange={(e: ChangeEvent<HTMLInputElement>) => form.setData('subject', e.target.value)} />}
                         </Field>
-                        <Field id="body" label={t('Your message')} error={form.errors.body} help={t('Tell us what you did, and what you expected to happen.')}>
-                            <Textarea id="body" required rows={8} maxLength={limits.body} value={form.data.body} aria-invalid={form.errors.body !== undefined} onChange={(e: ChangeEvent<HTMLTextAreaElement>) => form.setData('body', e.target.value)} />
+                        <Field id="body" label={t('Your message')} required error={form.errors.body} help={t('Tell us what you did, and what you expected to happen.')}>
+                            {(control) => <Textarea {...control} rows={8} maxLength={limits.body} value={form.data.body} onChange={(e: ChangeEvent<HTMLTextAreaElement>) => form.setData('body', e.target.value)} />}
                         </Field>
                         <Files form={form} limits={limits.files} />
                     </CardContent>
