@@ -27,7 +27,7 @@ function indonesian(string $directory): array
 
 beforeEach(function () {
     $this->ours = indonesian(__DIR__.'/../..');
-    $this->theirs = [...indonesian(__DIR__.'/../../vendor/sunrice/admin'), ...indonesian(__DIR__.'/../../vendor/sunrice/saas')];
+    $this->theirs = [...indonesian(__DIR__.'/../../vendor/sunrice/admin'), ...indonesian(__DIR__.'/../../vendor/sunrice/saas'), ...indonesian(__DIR__.'/../../vendor/sunrice/notifications')];
 });
 
 it('says everything in Indonesian too, with the same values in it', function () {
@@ -49,4 +49,8 @@ it('says everything in Indonesian too, with the same values in it', function () 
 
 it('gives no text of the panels another meaning: all packages share one list of words', function () {
     expect(array_keys(array_diff_assoc(array_intersect_key($this->ours, $this->theirs), $this->theirs)))->toBe([]);
+});
+
+it('has one word for the subject, the one of the email settings', function () {
+    expect($this->ours['Subject'])->toBe('Subjek')->and(array_filter($this->ours, fn (string $text): bool => preg_match('/\bjudul/i', $text) === 1))->toBe([]);
 });

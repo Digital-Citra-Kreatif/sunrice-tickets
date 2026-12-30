@@ -7,20 +7,16 @@ export interface Ticket { id: number; subject: string | null; state: 'open' | 'a
 
 export const subject = (ticket: Ticket) => ticket.subject ?? t('Removed');
 
-/** The same state has a different label on each side of the conversation. */
+/** The same state has a different label on each side of the conversation. Only what waits for staff stands out. */
 export function Status({ state, label }: { state: Ticket['state']; label: string }) {
     const styles = {
-        open: { Icon: Clock3, variant: 'warning', tone: 'tickets:text-amber-900! tickets:dark:text-amber-300!' },
-        answered: { Icon: MessageSquareReply, variant: 'ghost', tone: 'tickets:bg-blue-500/10 tickets:text-blue-800! tickets:dark:text-blue-300!' },
-        closed: { Icon: CircleCheck, variant: 'success', tone: 'tickets:text-emerald-800! tickets:dark:text-emerald-300!' },
+        open: { Icon: Clock3, variant: 'warning' },
+        answered: { Icon: MessageSquareReply, variant: 'secondary' },
+        closed: { Icon: CircleCheck, variant: 'secondary' },
     } as const;
-    const { Icon, variant, tone } = styles[state];
+    const { Icon, variant } = styles[state];
 
-    return (
-        <Badge variant={variant} className={`tickets:gap-1.5 tickets:py-1 tickets:text-[0.8125rem] tickets:font-semibold ${tone}`}>
-            <Icon aria-hidden="true" className="tickets:size-3.5!" />{label}
-        </Badge>
-    );
+    return <Badge variant={variant}><Icon aria-hidden="true" />{label}</Badge>;
 }
 
 export function State({ state }: { state: Ticket['state'] }) {
@@ -29,11 +25,8 @@ export function State({ state }: { state: Ticket['state'] }) {
 
 const language = () => document.documentElement.lang || undefined;
 
-/** "31 Mar 2027", where the reader is. */
-export const day = (moment: string) => new Date(moment).toLocaleDateString(language(), { dateStyle: 'medium' });
-
-/** "31 Mar 2027, 14:30" */
-export const time = (moment: string) => new Date(moment).toLocaleString(language(), { dateStyle: 'medium', timeStyle: 'short' });
+/** "1,250", and "1.250" in Indonesian. */
+export const count = (number: number) => new Intl.NumberFormat(language()).format(number);
 
 const units: [Intl.NumberFormatOptions['unit'], number][] = [['day', 86400], ['hour', 3600], ['minute', 60]];
 

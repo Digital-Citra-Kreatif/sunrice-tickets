@@ -1,5 +1,5 @@
 import { t } from '@imajiner/admin-sdk';
-import { Button, Card, CardContent, CardFooter, CardHeader, CardTitle, PageHeader, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Textarea, useBreadcrumbs, useUnsavedChanges } from '@imajiner/admin-sdk/ui';
+import { Button, Card, CardContent, CardFooter, CardHeader, CardTitle, formatDate, PageHeader, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Textarea, useBreadcrumbs, useUnsavedChanges } from '@imajiner/admin-sdk/ui';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { ArrowRight, CircleCheck, LockKeyhole } from 'lucide-react';
 import { useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
@@ -7,7 +7,7 @@ import { Conversation, type Message } from '../../conversation';
 import { Files, problem, type FileLimits } from '../../files';
 import { Field, OnlyLooking, showRefused, Warning } from '../../form';
 import { about, address, Priority, Turn, waits, type Filters, type Ticket } from '../../staff';
-import { day, Details, subject } from '../../ticket';
+import { Details, subject } from '../../ticket';
 
 interface Person { name: string; email: string; since: string | null; /** Their page, for who may open it. */ url: string | null }
 type Said = Message & { id: number };
@@ -102,7 +102,7 @@ function Desk({ url, filters, ticket, details, messages, older, customer, worksp
     return (
         <div className="tickets:flex tickets:flex-col tickets:gap-6">
             <Head title={`#${ticket.id} ${subject(ticket)}`} />
-            <PageHeader title={<span className="tickets:block tickets:whitespace-normal tickets:[overflow-wrap:anywhere]">{subject(ticket)}</span>}
+            <PageHeader title={<span className="tickets:block tickets:whitespace-normal tickets:[overflow-wrap:anywhere]">{subject(ticket)}</span>} back={{ href: address(url, filters), label: t('Back to :resource', { resource: t('Tickets').toLowerCase() }) }}
                 description={(
                     <span className="tickets:flex tickets:flex-wrap tickets:items-center tickets:gap-2">
                         #{ticket.id} <Turn state={ticket.state} /><Priority of={ticket.priority} />{ticket.state === 'open' && waits(ticket)}
@@ -110,7 +110,7 @@ function Desk({ url, filters, ticket, details, messages, older, customer, worksp
                 )}
                 actions={(
                     <>
-                        {may.answer && ticket.state !== 'closed' && <Button variant="outline" className="ticket-complete" disabled={closing.processing || disabled} onClick={close}><CircleCheck aria-hidden="true" />{t('Mark as done')}</Button>}
+                        {may.answer && ticket.state !== 'closed' && <Button variant="outline" disabled={closing.processing || disabled} onClick={close}><CircleCheck aria-hidden="true" />{t('Mark as done')}</Button>}
                         {next !== null && <Button variant="outline" asChild><Link href={address(`${url}/${next}`, filters)}>{t('Next ticket')}<ArrowRight aria-hidden="true" /></Link></Button>}
                     </>
                 )} />
@@ -132,8 +132,8 @@ function Desk({ url, filters, ticket, details, messages, older, customer, worksp
                                     <Files form={answer} limits={limits.files} />
                                 </CardContent>
                                 <CardFooter className="tickets:flex-wrap tickets:gap-2">
-                                    {next !== null && <Button type="submit" className="ticket-action tickets:max-sm:w-full" disabled={unready}>{t('Send, then the next one')}<ArrowRight aria-hidden="true" /></Button>}
-                                    <Button type={next === null ? 'submit' : 'button'} variant={next === null ? 'default' : 'outline'} className={`tickets:max-sm:w-full ${next === null ? 'ticket-action' : ''}`} disabled={unready} onClick={next === null ? undefined : () => send(false)}>{t('Send answer')}</Button>
+                                    {next !== null && <Button type="submit" className="tickets:max-sm:w-full" disabled={unready}>{t('Send, then the next one')}<ArrowRight aria-hidden="true" /></Button>}
+                                    <Button type={next === null ? 'submit' : 'button'} variant={next === null ? 'default' : 'outline'} className="tickets:max-sm:w-full" disabled={unready} onClick={next === null ? undefined : () => send(false)}>{t('Send answer')}</Button>
                                 </CardFooter>
                             </Card>
                         </form>
@@ -159,7 +159,7 @@ function Desk({ url, filters, ticket, details, messages, older, customer, worksp
                         <CardHeader><CardTitle>{t('Customer')}</CardTitle></CardHeader>
                         <CardContent>
                             <dl className="tickets:grid tickets:gap-4 tickets:text-sm tickets:[overflow-wrap:anywhere]">
-                                <Fact label={t('Opened by')}>{customer === null ? ticket.customer : <Who {...customer} />}{customer?.since && <div className="tickets:text-muted-foreground">{t('Account since :day', { day: day(customer.since) })}</div>}</Fact>
+                                <Fact label={t('Opened by')}>{customer === null ? ticket.customer : <Who {...customer} />}{customer?.since && <div className="tickets:text-muted-foreground">{t('Account since :day', { day: formatDate(customer.since) })}</div>}</Fact>
                                 <Fact label={t('Is about')}>{workspace?.url ? <To href={workspace.url}>{workspace.name}</To> : about(ticket)}</Fact>
                                 {owner !== null && <Fact label={t('Owner')}><Who {...owner} /></Fact>}
                                 <Fact label={t('Plan')}>{plan ?? t('No plan')}</Fact>
@@ -174,7 +174,7 @@ function Desk({ url, filters, ticket, details, messages, older, customer, worksp
                                     {others.map((other) => (
                                         <li key={other.id} className="tickets:grid tickets:justify-items-start tickets:gap-1 tickets:[overflow-wrap:anywhere]">
                                             <To href={`${url}/${other.id}`}>{subject(other)}</To>
-                                            <span className="tickets:flex tickets:flex-wrap tickets:items-center tickets:gap-2 tickets:text-[0.8125rem] tickets:text-muted-foreground"><Turn state={other.state} />{day(other.turned)}</span>
+                                            <span className="tickets:flex tickets:flex-wrap tickets:items-center tickets:gap-2 tickets:text-[0.8125rem] tickets:text-muted-foreground"><Turn state={other.state} />{formatDate(other.turned)}</span>
                                         </li>
                                     ))}
                                 </ul>

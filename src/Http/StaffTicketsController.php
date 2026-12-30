@@ -57,8 +57,9 @@ final class StaffTicketsController
             'query' => ['search' => $search, 'state' => $state, 'who' => null, 'category' => null, 'priority' => null, ...$filters],
             'tickets' => [
                 'rows' => self::rows($page->items(), Colleagues::answering()),
-                'total' => $page->total(), 'page' => $page->currentPage(), 'pages' => $page->lastPage(), 'previous' => $page->previousPageUrl(), 'next' => $page->nextPageUrl(),
+                'from' => $page->firstItem(), 'to' => $page->lastItem(), 'total' => $page->total(), 'page' => $page->currentPage(), 'pages' => $page->lastPage(), 'previous' => $page->previousPageUrl(), 'next' => $page->nextPageUrl(),
             ],
+            'counts' => $this->tickets->counts($filters, self::me($request), $search),
             'waiting' => ['count' => $this->tickets->waiting()->count(), 'since' => $longest?->turned_at->toIso8601ZuluString()],
             'categories' => app(TicketSettings::class)->categories(),
         ]);

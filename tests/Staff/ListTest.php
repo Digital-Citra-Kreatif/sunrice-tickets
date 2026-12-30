@@ -79,6 +79,25 @@ it('filters', function () {
     }
 });
 
+it('counts what is behind each tab, with the same search and filters', function () {
+    ($this->write)('patch', $this->first, '', ['priority' => 1]);
+    answer($this->second);
+    $this->third->turn(State::Closed)->save();
+    $counts = fn (string $query = ''): array => props(desk($this->rina)->get("/admin/tickets{$query}"))['counts'];
+
+    expect($counts())->toBe(['open' => 1, 'answered' => 1, 'closed' => 1, 'all' => 3])
+        ->and($counts('?state=closed'))->toBe(['open' => 1, 'answered' => 1, 'closed' => 1, 'all' => 3])
+        ->and($counts('?priority=1'))->toBe(['open' => 1, 'answered' => 0, 'closed' => 0, 'all' => 1])
+        ->and($counts('?search=wijaya&state=open'))->toBe(['open' => 1, 'answered' => 0, 'closed' => 1, 'all' => 2])
+        ->and($counts('?search=nothing'))->toBe(['open' => 0, 'answered' => 0, 'closed' => 0, 'all' => 0]);
+});
+
+it('says which lines of how many a page shows', function () {
+    $shown = fn (string $query = ''): array => array_intersect_key(props(desk($this->rina)->get("/admin/tickets{$query}"))['tickets'], ['from' => 0, 'to' => 0, 'total' => 0]);
+
+    expect($shown())->toBe(['from' => 1, 'to' => 3, 'total' => 3])->and($shown('?state=closed'))->toBe(['from' => null, 'to' => null, 'total' => 0]);
+});
+
 it('finds by number, subject, name and address, in every state, and never by what is in a message', function () {
     note($this->second, 'secret-note');
     $this->third->turn(State::Closed)->save();

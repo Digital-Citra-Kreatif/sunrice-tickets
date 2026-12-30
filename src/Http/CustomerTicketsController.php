@@ -48,7 +48,7 @@ final class CustomerTicketsController
             'url' => self::url('index'),
             'tickets' => [
                 'rows' => array_map(self::row(...), $page->items()),
-                'total' => $page->total(), 'page' => $page->currentPage(), 'pages' => $page->lastPage(), 'previous' => $page->previousPageUrl(), 'next' => $page->nextPageUrl(),
+                'from' => $page->firstItem(), 'to' => $page->lastItem(), 'total' => $page->total(), 'page' => $page->currentPage(), 'pages' => $page->lastPage(), 'previous' => $page->previousPageUrl(), 'next' => $page->nextPageUrl(),
             ],
         ]);
     }

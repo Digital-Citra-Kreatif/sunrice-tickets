@@ -47,9 +47,9 @@ export default function HelpNew({ url, workspaces, fields, categories, intro, li
     };
 
     return (
-        <div className="tickets:flex tickets:max-w-3xl tickets:flex-col tickets:gap-6">
+        <div className="tickets:flex tickets:max-w-5xl tickets:flex-col tickets:gap-6">
             <Head title={t('New ticket')} />
-            <PageHeader title={t('New ticket')} />
+            <PageHeader title={t('New ticket')} back={{ href: url, label: t('Back to :resource', { resource: t('Help').toLowerCase() }) }} />
             {impersonating && <OnlyLooking />}
             {intro !== '' && <p className="tickets:text-sm tickets:whitespace-pre-line tickets:text-muted-foreground tickets:[overflow-wrap:anywhere]">{intro}</p>}
             <form noValidate onSubmit={send}>
@@ -102,7 +102,7 @@ export default function HelpNew({ url, workspaces, fields, categories, intro, li
                         </Field>
                         <Files form={form} limits={limits.files} />
                     </CardContent>
-                    <CardFooter><Button type="submit" className="ticket-action tickets:max-sm:w-full" disabled={form.processing || impersonating || problem(form.data.files, limits.files) !== undefined}>{t('Send ticket')}</Button></CardFooter>
+                    <CardFooter><Button type="submit" className="tickets:max-sm:w-full" disabled={form.processing || impersonating || problem(form.data.files, limits.files) !== undefined}>{t('Send ticket')}</Button></CardFooter>
                 </Card>
             </form>
         </div>
