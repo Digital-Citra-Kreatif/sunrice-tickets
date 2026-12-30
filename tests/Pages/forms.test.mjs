@@ -18,15 +18,17 @@ const stand = {
             export const Head = () => null, Link = 'a', router = {};
             export const useForm = (empty) => {
                 const typed = Object.fromEntries(Object.entries(globalThis.page.typed).filter(([name]) => name in empty));
-                return { data: { ...empty, ...typed }, isDirty: Object.keys(typed).length > 0, errors: globalThis.page.errors, processing: false, progress: null };
+                return { data: { ...empty, ...typed }, isDirty: Object.keys(typed).length > 0, errors: globalThis.page.errors, post: (url) => globalThis.page.posted.push(url), processing: false, progress: null };
             };`;
         if (id === '\0@imajiner/admin-sdk/ui') return `
             import { createElement } from 'react';
             const as = (tag) => ({ asChild, variant, size, title, description, actions, onValueChange, ...props }) => createElement(tag, props);
-            export const Badge = as('div'), Card = as('div'), CardContent = as('div'), CardFooter = as('div'), CardHeader = as('div'), CardTitle = as('div'), PageHeader = as('div');
+            export const Badge = as('div'), Card = as('div'), CardContent = as('div'), CardFooter = as('div'), CardHeader = as('div'), CardTitle = as('div'), PageHeader = ({ actions }) => createElement('div', null, actions);
             export const Select = as('div'), SelectContent = as('div'), SelectItem = as('div'), SelectValue = () => null, SelectTrigger = as('button');
-            export const Button = as('button'), Input = as('input'), Label = as('label'), Textarea = as('textarea');
+            export const Button = (props) => { globalThis.page.buttons.push(props); return as('button')(props); };
+            export const Input = as('input'), Label = as('label'), Textarea = as('textarea');
             export const useBreadcrumbs = () => {};
+            export const useConfirm = () => [(question, run) => globalThis.page.asked.push({ question, run }), null];
             export const useUnsavedChanges = (dirty, save) => globalThis.page.guards.push({ dirty, save });`;
         return null;
     },
@@ -43,7 +45,7 @@ const pages = {
     'Staff/Show': { fields: ['body', 'note'], props: { ...conversation, filters: {}, customer: null, workspace: null, owner: null, plan: null, readers: ['Ana'], others: [], next: 2, colleagues: [], categories: [], removed: false, may: { answer: true } } },
 };
 const draw = async (name, { typed = {}, errors = {} } = {}) => {
-    Object.assign(globalThis.page, { typed, errors, guards: [] });
+    Object.assign(globalThis.page, { typed, errors, guards: [], buttons: [], asked: [], posted: [] });
     const { default: Page } = await vite.ssrLoadModule(`/resources/js/pages/${name}.tsx`);
 
     return renderToStaticMarkup(createElement(Page, pages[name].props));
@@ -77,3 +79,19 @@ for (const [name, { fields }] of Object.entries(pages)) {
         assert.equal(html.match(/aria-hidden="true"[^>]*>\*</g).length, fields.length);
     });
 }
+
+test('a customer is asked before a ticket is done with a reply that isn\'t sent', async () => {
+    const finish = () => globalThis.page.buttons.find(({ children }) => [children].flat().includes('Mark as done')).onClick();
+
+    await draw('Help/Show');
+    finish();
+    assert.deepEqual([globalThis.page.asked.length, globalThis.page.posted], [0, ['/tickets/1/close']]);
+
+    for (const typed of [{ body: 'Half a' }, { files: [new File(['x'], 'screen.png', { type: 'image/png' })] }]) {
+        await draw('Help/Show', { typed });
+        finish();
+        assert.deepEqual([globalThis.page.asked.length, globalThis.page.posted], [1, []]);
+        globalThis.page.asked[0].run();
+        assert.deepEqual(globalThis.page.posted, ['/tickets/1/close']);
+    }
+});

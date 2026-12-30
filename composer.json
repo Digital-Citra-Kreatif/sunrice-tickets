@@ -13,7 +13,7 @@
     "require": {
         "php": "^8.4",
         "illuminate/support": "^13.0",
-        "sunrice/admin": "^0.8.26",
+        "sunrice/admin": "^0.8.31",
         "sunrice/notifications": "^0.1.2",
         "sunrice/saas": "^0.4.3"
     },

@@ -21,7 +21,7 @@ Support tickets for apps on [Sunrice SaaS](https://github.com/Digital-Citra-Krea
 
 PHP 8.4 or later in the 8.x series with DOM, Laravel 13 and these Sunrice packages:
 
-- [Admin](https://packagist.org/packages/sunrice/admin) `^0.8.26`
+- [Admin](https://packagist.org/packages/sunrice/admin) `^0.8.31`
 - [SaaS](https://packagist.org/packages/sunrice/saas) `^0.4.3`
 - [Notifications](https://packagist.org/packages/sunrice/notifications) `^0.1.2`
 - [Account](https://packagist.org/packages/sunrice/account) `^0.3.16` for customer sign-in

@@ -225,7 +225,7 @@ During an upgrade the panels wait for the fields migration. Account removal stil
 
 Both use the components of Sunrice Admin, so they look like the panels, dark mode included. Both panels show the state with a label and an icon and keep replying separate from marking a ticket done. Everything works on a phone 360 pixels wide: a list becomes rows with two lines, and the form stays under the conversation.
 
-**What is typed isn't lost.** Following a link, reloading or closing the page with something typed or a file chosen asks first, on both sides, and never after it was sent. No shortcut sends a message: that can't be undone. The server checks a form, and its answers stand at the fields. What was typed and chosen stays.
+**What is typed isn't lost.** Following a link, reloading or closing the page with something typed or a file chosen asks first, on both sides, and never after it was sent. So does a customer's **Mark as done**, since the box for a reply goes away with it when a closed ticket can't be opened again. For staff what is typed stays. No shortcut sends a message: that can't be undone. The server checks a form, and its answers stand at the fields. What was typed and chosen stays.
 
 **A long ticket** shows its last 100 messages, and 100 more with each "Show older messages", on both sides. For customers only what they may read is counted, so nothing tells that there is a note.
 

@@ -8,7 +8,7 @@
         "test": "node --test tests/Pages/*.test.mjs"
     },
     "devDependencies": {
-        "@imajiner/admin-sdk": "0.8.23",
+        "@imajiner/admin-sdk": "0.8.31",
         "@inertiajs/react": "^3.0.0",
         "@tailwindcss/vite": "^4.0.0",
         "@types/react": "^19.0.0",

@@ -1,6 +1,6 @@
 import { t } from '@imajiner/admin-sdk';
-import { Button, Card, CardContent, CardFooter, PageHeader, Textarea, useBreadcrumbs, useUnsavedChanges } from '@imajiner/admin-sdk/ui';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Button, Card, CardContent, CardFooter, PageHeader, Textarea, useBreadcrumbs, useConfirm, useUnsavedChanges } from '@imajiner/admin-sdk/ui';
+import { Head, Link, useForm, type InertiaFormProps } from '@inertiajs/react';
 import { CircleCheck, Send } from 'lucide-react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { Conversation, type Message } from '../../conversation';
@@ -13,19 +13,25 @@ interface Props { details?: { label: string; text: string }[]; url: string; tick
 export default function HelpShow({ url, ticket, details, messages, older, limits, impersonating }: Props) {
     useBreadcrumbs([{ label: t('Help'), href: url }, { label: `#${ticket.id}` }]);
     const closing = useForm({});
+    const reply = useForm<Typed>({ body: '', files: [] });
+    const [confirm, confirmDialog] = useConfirm();
+    const close = () => closing.post(`${url}/${ticket.id}/close`, { preserveScroll: true });
+    // The box for a reply can go away with it, and what is typed in it too.
+    const finish = () => (reply.isDirty ? confirm(t('Your reply isn\'t sent yet. Mark this ticket as done without sending it?'), close, { label: t('Mark as done') }) : close());
 
     return (
         <div className="tickets:flex tickets:max-w-3xl tickets:flex-col tickets:gap-6">
+            {confirmDialog}
             <Head title={`#${ticket.id} ${subject(ticket)}`} />
             <PageHeader title={<span className="tickets:block tickets:whitespace-normal tickets:[overflow-wrap:anywhere]">{subject(ticket)}</span>} description={<span className="tickets:flex tickets:flex-wrap tickets:items-center tickets:gap-2">#{ticket.id} <State state={ticket.state} /></span>}
                 actions={ticket.state !== 'closed' && (
-                    <Button variant="outline" className="ticket-complete" disabled={closing.processing || impersonating} onClick={() => closing.post(`${url}/${ticket.id}/close`, { preserveScroll: true })}><CircleCheck aria-hidden="true" />{t('Mark as done')}</Button>
+                    <Button variant="outline" className="ticket-complete" disabled={closing.processing || impersonating} onClick={finish}><CircleCheck aria-hidden="true" />{t('Mark as done')}</Button>
                 )} />
             <Details items={details} />
             {impersonating && <OnlyLooking />}
             <Conversation messages={messages} older={older} files={`${url}/${ticket.id}/files`} />
             {ticket.takesReplies
-                ? <Reply url={`${url}/${ticket.id}/reply`} closed={ticket.state === 'closed'} limits={limits} disabled={impersonating} />
+                ? <Reply form={reply} url={`${url}/${ticket.id}/reply`} closed={ticket.state === 'closed'} limits={limits} disabled={impersonating} />
                 : (
                     <div className="tickets:flex tickets:flex-wrap tickets:items-center tickets:justify-between tickets:gap-3 tickets:text-sm tickets:text-muted-foreground">
                         <p>{t('This ticket is closed. Do you still need help?')}</p>
@@ -36,8 +42,9 @@ export default function HelpShow({ url, ticket, details, messages, older, limits
     );
 }
 
-function Reply({ url, closed, limits, disabled }: { url: string; closed: boolean; limits: Props['limits']; disabled: boolean }) {
-    const form = useForm<{ body: string; files: File[] }>({ body: '', files: [] });
+interface Typed { body: string; files: File[] }
+
+function Reply({ form, url, closed, limits, disabled }: { form: InertiaFormProps<Typed>; url: string; closed: boolean; limits: Props['limits']; disabled: boolean }) {
     useUnsavedChanges(form.isDirty);
     const send = (event: FormEvent) => {
         event.preventDefault();
