@@ -225,6 +225,8 @@ During an upgrade the panels wait for the fields migration. Account removal stil
 
 Both use the components of Sunrice Admin, so they look like the panels, dark mode included. Both panels show the state with a label and an icon and keep replying separate from marking a ticket done. Everything works on a phone 360 pixels wide: a list becomes rows with two lines, and the form stays under the conversation.
 
+**What is typed isn't lost.** Following a link, reloading or closing the page with something typed or a file chosen asks first, on both sides, and never after it was sent. No shortcut sends a message: that can't be undone. The server checks a form, and its answers stand at the fields. What was typed and chosen stays.
+
 **A long ticket** shows its last 100 messages, and 100 more with each "Show older messages", on both sides. For customers only what they may read is counted, so nothing tells that there is a note.
 
 **Customers: Help** (*Bantuan*), at `tickets` in the panel. The plugin takes another path. The list with number, subject, state and day. A form: about what (their workspaces and "My account"), category, subject, message, files. One ticket: the conversation, the reply, "Close".

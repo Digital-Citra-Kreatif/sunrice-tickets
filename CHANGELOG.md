@@ -4,6 +4,9 @@
 
 Update with `composer update sunrice/tickets sunrice/notifications`, then `php artisan sunrice:assets`. There is nothing to migrate.
 
+- **A half-written ticket, reply, answer or note isn't lost by accident.** Following a link, reloading or closing the page with something typed or a file chosen asks first, for customers as it did for staff. After it was sent nothing is asked.
+- **What is missing is said at the field**, in the panel's language and for all fields at once, instead of in a bubble of the browser. Required fields have a red `*`, the first one that was refused gets the focus, and the text and the chosen files stay.
+- **Send answer** and **Send, then the next one** can be pressed while the answer is empty, and then say what is missing. Choosing a file no longer clears the errors of the other fields.
 - **Settings → Email notifications** has names in the panel's language for the recipients and for the ticket number and closing date that a mail can have. When several active notifications use the same event, it says that only the first that matches is sent. Saved notifications keep their names. This needs Sunrice Notifications 0.1.2 or later in the 0.1 series.
 
 ## 0.2.0 (2026-12-29)

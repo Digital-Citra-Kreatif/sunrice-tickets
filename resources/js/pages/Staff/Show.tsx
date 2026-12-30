@@ -5,7 +5,7 @@ import { ArrowRight, CircleCheck, LockKeyhole } from 'lucide-react';
 import { useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { Conversation, type Message } from '../../conversation';
 import { Files, problem, type FileLimits } from '../../files';
-import { Field, OnlyLooking, Warning } from '../../form';
+import { Field, OnlyLooking, showRefused, Warning } from '../../form';
 import { about, address, Priority, Turn, waits, type Filters, type Ticket } from '../../staff';
 import { day, Details, subject } from '../../ticket';
 
@@ -58,10 +58,13 @@ function Desk({ url, filters, ticket, details, messages, older, customer, worksp
     const closing = useForm({});
     const problems = { ...answer.errors, ...closing.errors } as Record<string, string | undefined>;
     const disabled = !may.answer || impersonating;
-    const unready = answer.processing || disabled || answer.data.body.trim() === '' || problem(answer.data.files, limits.files) !== undefined;
+    const unready = answer.processing || disabled || problem(answer.data.files, limits.files) !== undefined;
     useUnsavedChanges(answer.data.body.trim() !== '' || answer.data.files.length > 0 || note.data.note.trim() !== '');
 
-    const refused = (errors: Record<string, string>) => setWarned(errors.seen !== undefined);
+    const refused = (errors: Record<string, string>) => {
+        setWarned(errors.seen !== undefined);
+        showRefused();
+    };
     const caughtUp = (page: { props: object }) => {
         const { messages } = page.props as Partial<Props>;
         if (messages === undefined) return; // It went on to the list.
@@ -78,8 +81,10 @@ function Desk({ url, filters, ticket, details, messages, older, customer, worksp
     };
     const keep = (event: FormEvent) => {
         event.preventDefault();
+        answer.clearErrors('body');
         note.post(at('/note'), {
             preserveScroll: true,
+            onError: showRefused,
             onSuccess: (page) => {
                 note.reset();
                 setUnsaved(false);
@@ -118,11 +123,11 @@ function Desk({ url, filters, ticket, details, messages, older, customer, worksp
                     {removed && <Warning>{t('What was in this ticket is removed, so nothing can be added.')}</Warning>}
                     {!removed && readers.length === 0 && <Warning>{t('Nobody of the customer\'s side can read this ticket any more, so it can\'t be answered.')}</Warning>}
                     {may.answer && !removed && readers.length > 0 && (
-                        <form onSubmit={(event) => { event.preventDefault(); send(next !== null); }}>
+                        <form noValidate onSubmit={(event) => { event.preventDefault(); send(next !== null); }}>
                             <Card>
                                 <CardContent className="tickets:grid tickets:gap-5">
-                                    <Field id="body" label={t('Answer to the customer')} error={answer.errors.body} help={t('Can be read by: :names', { names: readers.join(', ') })}>
-                                        <Textarea id="body" required rows={6} maxLength={limits.body} value={answer.data.body} aria-invalid={answer.errors.body !== undefined} onChange={(e: ChangeEvent<HTMLTextAreaElement>) => answer.setData('body', e.target.value)} />
+                                    <Field id="body" label={t('Answer to the customer')} required error={answer.errors.body} help={t('Can be read by: :names', { names: readers.join(', ') })}>
+                                        {(control) => <Textarea {...control} rows={6} maxLength={limits.body} value={answer.data.body} onChange={(e: ChangeEvent<HTMLTextAreaElement>) => answer.setData('body', e.target.value)} />}
                                     </Field>
                                     <Files form={answer} limits={limits.files} />
                                 </CardContent>
@@ -134,12 +139,12 @@ function Desk({ url, filters, ticket, details, messages, older, customer, worksp
                         </form>
                     )}
                     {may.answer && !removed && (
-                        <form onSubmit={keep}>
+                        <form noValidate onSubmit={keep}>
                             {/* It has the colour of the notes above, so nobody takes it for the answer. */}
                             <Card className="tickets:border-amber-500/40 tickets:bg-amber-500/10">
                                 <CardContent>
-                                    <Field id="note" label={<><LockKeyhole aria-hidden="true" className="tickets:size-3.5" />{t('Internal note')}</>} error={note.errors.note ?? (unsaved ? t('This note isn\'t saved yet. Save or empty it, and then send your answer.') : undefined)} help={t('Only for your colleagues. Customers never see it.')}>
-                                        <Textarea id="note" required rows={2} maxLength={limits.body} className="tickets:bg-card" value={note.data.note} aria-invalid={note.errors.note !== undefined || unsaved} onChange={(e: ChangeEvent<HTMLTextAreaElement>) => { note.setData('note', e.target.value); setUnsaved(false); }} />
+                                    <Field id="note" label={<><LockKeyhole aria-hidden="true" className="tickets:size-3.5" />{t('Internal note')}</>} required error={note.errors.note ?? (unsaved ? t('This note isn\'t saved yet. Save or empty it, and then send your answer.') : undefined)} help={t('Only for your colleagues. Customers never see it.')}>
+                                        {(control) => <Textarea {...control} rows={2} maxLength={limits.body} className="tickets:bg-card" value={note.data.note} onChange={(e: ChangeEvent<HTMLTextAreaElement>) => { note.setData('note', e.target.value); setUnsaved(false); }} />}
                                     </Field>
                                 </CardContent>
                                 <CardFooter><Button type="submit" variant="outline" className="tickets:max-sm:w-full" disabled={note.processing || disabled}><LockKeyhole aria-hidden="true" />{t('Save note')}</Button></CardFooter>
@@ -198,10 +203,10 @@ function Arrange({ url, ticket, colleagues, categories, disabled }: { url: strin
             <CardContent className="tickets:grid tickets:gap-5">
                 {choices.map(({ id, label, value, options }) => (
                     <Field key={id} id={id} label={label}>
-                        <Select value={value} disabled={disabled || busy} onValueChange={(chosen: string) => save(id, chosen === none ? null : chosen)}>
-                            <SelectTrigger id={id} className="tickets:w-full"><SelectValue /></SelectTrigger>
+                        {(control) => <Select value={value} disabled={disabled || busy} onValueChange={(chosen: string) => save(id, chosen === none ? null : chosen)}>
+                            <SelectTrigger {...control} className="tickets:w-full"><SelectValue /></SelectTrigger>
                             <SelectContent>{options.map(([option, text]) => <SelectItem key={option} value={option}>{text}</SelectItem>)}</SelectContent>
-                        </Select>
+                        </Select>}
                     </Field>
                 ))}
             </CardContent>

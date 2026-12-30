@@ -1,11 +1,11 @@
 import { t } from '@imajiner/admin-sdk';
-import { Button, Card, CardContent, CardFooter, PageHeader, Textarea, useBreadcrumbs } from '@imajiner/admin-sdk/ui';
+import { Button, Card, CardContent, CardFooter, PageHeader, Textarea, useBreadcrumbs, useUnsavedChanges } from '@imajiner/admin-sdk/ui';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { CircleCheck, Send } from 'lucide-react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { Conversation, type Message } from '../../conversation';
 import { Files, problem, type FileLimits } from '../../files';
-import { Field, OnlyLooking } from '../../form';
+import { Field, OnlyLooking, showRefused } from '../../form';
 import { State, Details, subject, type Ticket } from '../../ticket';
 
 interface Props { details?: { label: string; text: string }[]; url: string; ticket: Ticket & { takesReplies: boolean }; messages: Message[]; older: number | null; limits: { body: number; files: FileLimits | null }; impersonating: boolean }
@@ -38,17 +38,18 @@ export default function HelpShow({ url, ticket, details, messages, older, limits
 
 function Reply({ url, closed, limits, disabled }: { url: string; closed: boolean; limits: Props['limits']; disabled: boolean }) {
     const form = useForm<{ body: string; files: File[] }>({ body: '', files: [] });
+    useUnsavedChanges(form.isDirty);
     const send = (event: FormEvent) => {
         event.preventDefault();
-        form.post(url, { preserveScroll: true, onSuccess: () => form.reset() });
+        form.post(url, { preserveScroll: true, onError: showRefused, onSuccess: () => form.reset() });
     };
 
     return (
-        <form onSubmit={send}>
+        <form noValidate onSubmit={send}>
             <Card>
                 <CardContent className="tickets:grid tickets:gap-5">
-                    <Field id="body" label={t('Your reply')} error={form.errors.body} help={closed && t('This ticket is closed. Your reply opens it again.')}>
-                        <Textarea id="body" required rows={5} maxLength={limits.body} value={form.data.body} aria-invalid={form.errors.body !== undefined} onChange={(e: ChangeEvent<HTMLTextAreaElement>) => form.setData('body', e.target.value)} />
+                    <Field id="body" label={t('Your reply')} required error={form.errors.body} help={closed && t('This ticket is closed. Your reply opens it again.')}>
+                        {(control) => <Textarea {...control} rows={5} maxLength={limits.body} value={form.data.body} onChange={(e: ChangeEvent<HTMLTextAreaElement>) => form.setData('body', e.target.value)} />}
                     </Field>
                     <Files form={form} limits={limits.files} />
                 </CardContent>

@@ -3,16 +3,28 @@ import { Label } from '@imajiner/admin-sdk/ui';
 import { TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-export function Field({ id, label, help, error, children }: { id: string; label: ReactNode; help?: ReactNode; error?: string; children: ReactNode }) {
+/** What the control of a field gets, so its label, help and error are said with it. */
+interface Control { id: string; 'aria-required': true | undefined; 'aria-invalid': boolean; 'aria-describedby': string | undefined }
+
+export function Field({ id, label, required = false, help, error, children }: { id: string; label: ReactNode; required?: boolean; help?: ReactNode; error?: string; children: (control: Control) => ReactNode }) {
+    const said = [help && `${id}-help`, error && `${id}-error`].filter(Boolean).join(' ');
+
     return (
-        <div className="tickets:grid tickets:min-w-0 tickets:grid-cols-1 tickets:content-start tickets:gap-2">
-            <Label htmlFor={id}>{label}</Label>
-            {children}
-            {help && <p className="tickets:text-sm tickets:text-muted-foreground tickets:[overflow-wrap:anywhere]">{help}</p>}
-            {error && <p role="alert" className="tickets:text-sm tickets:text-destructive">{error}</p>}
+        <div className="tickets:grid tickets:min-w-0 tickets:grid-cols-1 tickets:content-start tickets:scroll-my-20 tickets:gap-2">
+            <Label htmlFor={id}><span className="tickets:inline-flex tickets:items-center tickets:gap-1">{label}{required && <span aria-hidden="true" className="tickets:text-destructive">*</span>}</span></Label>
+            {children({ id, 'aria-required': required || undefined, 'aria-invalid': !!error, 'aria-describedby': said || undefined })}
+            {help && <p id={`${id}-help`} className="tickets:text-sm tickets:text-muted-foreground tickets:[overflow-wrap:anywhere]">{help}</p>}
+            {error && <p id={`${id}-error`} role="alert" className="tickets:text-sm tickets:text-destructive">{error}</p>}
         </div>
     );
 }
+
+/** Give it to `onError`: brings the first field that was refused into view, once its error is shown. */
+export const showRefused = () => window.setTimeout(() => {
+    const control = document.querySelector<HTMLElement>('form [aria-invalid="true"]');
+    control?.focus({ preventScroll: true });
+    control?.parentElement?.scrollIntoView({ block: 'nearest' }); // With its label, and not behind the header of the panel.
+});
 
 /** `alert`: it came just now, because of what somebody did. */
 export function Warning({ alert = false, children }: { alert?: boolean; children: ReactNode }) {

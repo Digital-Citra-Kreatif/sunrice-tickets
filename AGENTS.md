@@ -58,6 +58,7 @@ Write what a good Indonesian bank app or hosting panel would say on that screen,
 ```bash
 vendor/bin/pest tests/Customer/TicketTest.php   # While you work: only what you touch.
 composer test                                   # Once, before you push: everything, on SQLite in memory.
+npm test                                        # What the pages draw, after npm ci
 composer lint                                   # Pint (test mode); composer format fixes
 composer analyse                                # Larastan, level max
 npm ci && npm run build                         # the pages, into dist/: commit both

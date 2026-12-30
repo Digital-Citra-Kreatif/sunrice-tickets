@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 export interface FileLimits { count: number; kilobytes: number; total: number | null }
 
 /** The part of useForm() that is needed here. */
-interface Form { data: { files: File[] }; setData: (name: 'files', files: File[]) => void; errors: object; clearErrors: () => void; processing: boolean; progress: { percentage?: number } | null }
+interface Form { data: { files: File[] }; setData: (name: 'files', files: File[]) => void; errors: object; clearErrors(...fields: string[]): void; processing: boolean; progress: { percentage?: number } | null }
 
 const TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 const megabytes = (kilobytes: number) => Math.max(0.1, Math.round(kilobytes / 102.4) / 10).toLocaleString(document.documentElement.lang || 'en');
@@ -37,8 +37,9 @@ export function Files({ form, limits }: { form: Form; limits: FileLimits | null 
     if (limits === null && files.length === 0) return null;
     const refused = Object.entries(form.errors as Record<string, string>).filter(([field]) => field.startsWith('files'));
     const now = problem(files, limits);
+    const wrong = now !== undefined || refused.length > 0;
     const set = (chosen: File[]) => {
-        form.clearErrors();
+        if (refused.length > 0) form.clearErrors(...refused.map(([field]) => field)); // Without a name it would clear those of the texts too.
         form.setData('files', chosen);
     };
 
@@ -57,14 +58,14 @@ export function Files({ form, limits }: { form: Form; limits: FileLimits | null 
                     ))}
                 </ul>
             )}
-            {(now !== undefined || refused.length > 0) && (
-                <div role="alert" className="tickets:text-sm tickets:text-destructive tickets:[overflow-wrap:anywhere]">
+            {wrong && (
+                <div id="files-error" role="alert" className="tickets:text-sm tickets:text-destructive tickets:[overflow-wrap:anywhere]">
                     {now ?? refused.map(([field, why]) => <p key={field}>{about(files[Number(field.split('.')[1])], files, why)}</p>)}
                 </div>
             )}
             {limits !== null && <div className="tickets:flex tickets:flex-wrap tickets:items-center tickets:gap-x-3 tickets:gap-y-2 tickets:text-sm tickets:text-muted-foreground">
                 <input ref={input} type="file" multiple accept={TYPES.join(',')} hidden onChange={({ target }) => { set([...files, ...(target.files ?? [])]); target.value = ''; }} />
-                <Button type="button" variant="outline" size="sm" disabled={form.processing || files.length >= limits.count} aria-describedby="files-help" onClick={() => input.current?.click()}><Paperclip aria-hidden="true" />{t('Attach files')}</Button>
+                <Button type="button" variant="outline" size="sm" disabled={form.processing || files.length >= limits.count} aria-describedby={wrong ? 'files-help files-error' : 'files-help'} onClick={() => input.current?.click()}><Paperclip aria-hidden="true" />{t('Attach files')}</Button>
                 <span id="files-help">{form.processing && files.length > 0 ? t('Sending: :percent%', { percent: Math.round(form.progress?.percentage ?? 0) }) : t('JPG, PNG, WebP or PDF, :size MB at most.', { size: megabytes(limits.kilobytes) })}</span>
             </div>}
         </div>
