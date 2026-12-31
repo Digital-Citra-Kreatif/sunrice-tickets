@@ -54,3 +54,11 @@ it('gives no text of the panels another meaning: all packages share one list of 
 it('has one word for the subject, the one of the email settings', function () {
     expect($this->ours['Subject'])->toBe('Subjek')->and(array_filter($this->ours, fn (string $text): bool => preg_match('/\bjudul/i', $text) === 1))->toBe([]);
 });
+
+it('shares the closed status and message label and distinguishes a staff reply from an answered question', function () {
+    expect($this->ours)->toMatchArray([
+        'Closed' => 'Ditutup',
+        'Your message' => 'Pesan Anda',
+        'Replied' => 'Sudah dibalas',
+    ])->not->toHaveKey('Answered');
+});

@@ -377,7 +377,7 @@ function _e({ state: t, label: s }) {
   ] });
 }
 function Me({ state: t }) {
-  return /* @__PURE__ */ e.jsx(_e, { state: t, label: { open: i("Waiting for us"), answered: i("Answered"), closed: i("Closed") }[t] });
+  return /* @__PURE__ */ e.jsx(_e, { state: t, label: { open: i("Waiting for us"), answered: i("Replied"), closed: i("Closed") }[t] });
 }
 const Pe = () => document.documentElement.lang || void 0, ue = (t) => new Intl.NumberFormat(Pe()).format(t), ht = [["day", 86400], ["hour", 3600], ["minute", 60]];
 function ie(t) {

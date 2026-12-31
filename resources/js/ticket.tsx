@@ -20,7 +20,7 @@ export function Status({ state, label }: { state: Ticket['state']; label: string
 }
 
 export function State({ state }: { state: Ticket['state'] }) {
-    return <Status state={state} label={{ open: t('Waiting for us'), answered: t('Answered'), closed: t('Closed') }[state]} />;
+    return <Status state={state} label={{ open: t('Waiting for us'), answered: t('Replied'), closed: t('Closed') }[state]} />;
 }
 
 const language = () => document.documentElement.lang || undefined;
