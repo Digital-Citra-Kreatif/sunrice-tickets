@@ -223,17 +223,17 @@ During an upgrade the panels wait for the fields migration. Account removal stil
 
 ## 9. Screens
 
-Both use the components of Sunrice Admin, so they look like the panels, dark mode included. Both panels show the state with a label and an icon and keep replying separate from marking a ticket done. Everything works on a phone 360 pixels wide: a list becomes rows with two lines, and the form stays under the conversation.
+Both use the components of Sunrice Admin, so they look like the panels, dark mode included. Both panels show the state with a label and an icon, amber when staff have to answer and grey otherwise, and keep replying separate from marking a ticket done. Everything works on a phone 360 pixels wide: a list becomes rows with a line and its name for each column, and the form stays under the conversation.
 
 **What is typed isn't lost.** Following a link, reloading or closing the page with something typed or a file chosen asks first, on both sides, and never after it was sent. So does a customer's **Mark as done**, since the box for a reply goes away with it when a closed ticket can't be opened again. For staff what is typed stays. No shortcut sends a message: that can't be undone. The server checks a form, and its answers stand at the fields. What was typed and chosen stays.
 
 **A long ticket** shows its last 100 messages, and 100 more with each "Show older messages", on both sides. For customers only what they may read is counted, so nothing tells that there is a note.
 
-**Customers: Help** (*Bantuan*), at `tickets` in the panel. The plugin takes another path. The list with number, subject, state and day. A form: about what (their workspaces and "My account"), category, subject, message, files. One ticket: the conversation, the reply, "Close".
+**Customers: Help** (*Bantuan*), at `tickets` in the panel. The plugin takes another path. The list with subject, number, state and day. A form: about what (their workspaces and "My account"), category, subject, message, files. One ticket: the conversation, the reply, "Close".
 
 **Staff: Tickets** (*Tiket*)
 
-- *List*: "To answer" first, who waits longest on top. Filters: state, mine, nobody's, category, priority. Search by number, subject, name and email address, not in messages: that would be slow, and would need an index of its own. Who searches finds tickets in every state. Above the list is how many wait, and how long the first one does, whatever the filters say.
+- *List*: a tab for each state and one for all, each with how many it has with this search and these filters. "To answer" first, who waits longest on top. The other filters are behind one button: mine, nobody's, category, priority. All of it is in the address. Search by number, subject, name and email address, not in messages: that would be slow, and would need an index of its own. Who searches finds tickets in every state. Above the list is how many wait, and how long the first one does, whatever the filters say.
 - *One ticket*: the conversation with notes in another colour and with a label, two separate boxes for an answer and for a note, so nobody sends one as the other. While a note is typed and not saved, no answer goes out. Under the answer are the names of who can read it. Beside it: opener, workspace, its owner, **the name of the owner's plan**, assignee, category, priority, other tickets of this person. Links to the customer and the workspace only for who has those permissions of saas.
 - *The next one*: an answer goes out alone, or goes on to the next ticket. That is who waits longest after this one, by the filters of the list, and then from the top. A ticket that a colleague has is left out, unless the list was filtered by who has it. What was typed never goes along.
 - Who answers a ticket of nobody gets it. Only who may answer can be assigned. Somebody who lost that permission shows as nobody.

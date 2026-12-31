@@ -295,5 +295,5 @@ it('isn\'t there at an address that isn\'t one', function (string $id) {
 it('has two buttons that wait for an answer to send, and a label for a note that can be read', function () {
     $pages = __DIR__.'/../../resources/js';
     expect(substr_count((string) file_get_contents("{$pages}/pages/Staff/Show.tsx"), 'disabled={unready}'))->toBe(2)
-        ->and((string) file_get_contents("{$pages}/conversation.tsx"))->toMatch('~<Badge variant="warning" className="tickets:text-amber-800 ~');
+        ->and((string) file_get_contents("{$pages}/conversation.tsx"))->toMatch('~<Badge variant="warning" className="tickets:text-amber-900 ~');
 });

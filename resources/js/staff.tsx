@@ -23,7 +23,7 @@ export function Turn({ state }: { state: Ticket['state'] }) {
 
 /** Most have the normal one, so that says nothing. */
 export function Priority({ of }: { of: number }) {
-    return of === 0 ? null : <Badge variant={of > 0 ? 'destructive' : 'outline'}>{of > 0 ? t('High priority') : t('Low priority')}</Badge>;
+    return of === 0 ? null : <Badge variant={of > 0 ? 'warning' : 'outline'}>{of > 0 ? t('High priority') : t('Low priority')}</Badge>;
 }
 
 export const waits = (ticket: Ticket) => t('Waits for :time', { time: since(ticket.turned) });

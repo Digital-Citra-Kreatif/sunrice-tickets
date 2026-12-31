@@ -47,7 +47,7 @@ Write what a good Indonesian bank app or hosting panel would say on that screen,
 | Help (customers), Tickets (staff) | Bantuan, Tiket |
 | new ticket, reply, mark as done | Buat tiket, Balas, Tandai selesai |
 | waiting for us, answered, closed | Menunggu balasan kami, Sudah dibalas, Selesai |
-| subject, message, file | judul, pesan, lampiran |
+| subject, message, file | subjek, pesan, lampiran |
 | workspace, member, owner, my account | workspace, anggota, pemilik, Akun saya |
 | to answer, waiting for the customer | Perlu dibalas, Menunggu pelanggan |
 | internal note, handled by, not taken yet | Catatan internal, Ditangani oleh, Belum ditangani |

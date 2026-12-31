@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+Run `php artisan sunrice:assets` after updating. There is nothing to migrate.
+
+- **The list of tickets has tabs with counts**: To answer, Waiting for the customer, Closed and All. The counts follow the search and the filters. Who handles it, the category and the priority are together under **Filters**. The tab, the search and the filters are in the address.
+- When nothing matches, the list offers **Clear filters**, and its foot says which tickets of how many it shows.
+- On a phone every value in a list has its label. The subject is the link and no longer the whole row, so text in a row can be selected. The category has a column of its own.
+- Buttons follow the brand colour of the panel. High priority is amber instead of red, and answered and closed tickets are grey: amber is what waits for staff.
+- Dates and times read "29 Dec 2026, 23:30" in English, as in the rest of the panel.
+- A new ticket and the page of a ticket have a link back to the list. The form for a new ticket has the width of the panel's other forms.
+- In Indonesian the subject is "Subjek" everywhere, also in **Settings → Email notifications**.
+
 ## 0.2.1 (2026-12-30)
 
 Update with `composer update sunrice/tickets sunrice/notifications sunrice/admin`, then `php artisan sunrice:assets`. There is nothing to migrate.

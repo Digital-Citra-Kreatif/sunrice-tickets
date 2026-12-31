@@ -225,7 +225,7 @@ describe('what a page is sent', function () {
         $own = fn (string $url): array => array_diff_key(props(customer($this->ana)->get($url)), array_flip(array_diff($shared, ['url'])));
         $row = ['id' => $ticket->id, 'subject' => 'Export fails', 'state' => 'answered', 'turned' => now()->toIso8601ZuluString()];
 
-        expect($own('/app/tickets'))->toEqual(['url' => '/app/tickets', 'tickets' => ['rows' => [$row], 'total' => 1, 'page' => 1, 'pages' => 1, 'previous' => null, 'next' => null]])
+        expect($own('/app/tickets'))->toEqual(['url' => '/app/tickets', 'tickets' => ['rows' => [$row], 'from' => 1, 'to' => 1, 'total' => 1, 'page' => 1, 'pages' => 1, 'previous' => null, 'next' => null]])
             ->and($own('/app/tickets/new'))->toEqual(['url' => '/app/tickets', 'workspaces' => [['id' => $this->bakery->id, 'name' => 'Bakery', 'reader' => 'Olga']], 'categories' => [], 'intro' => 'We answer on weekdays.', 'limits' => ['subject' => 150, 'body' => 10_000, 'files' => $files], 'impersonating' => false])
             ->and($own("/app/tickets/{$ticket->id}"))->toEqual(['url' => '/app/tickets', 'ticket' => [...$row, 'takesReplies' => true], 'limits' => ['body' => 10_000, 'files' => $files], 'impersonating' => false, 'older' => null, 'messages' => [
                 ['side' => 'customer', 'name' => 'You', 'body' => 'It stops at half.', 'files' => [['id' => $picture, 'kind' => 'jpg'], ['id' => $pdf, 'kind' => 'pdf']], 'at' => now()->toIso8601ZuluString()],

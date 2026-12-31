@@ -1,9 +1,8 @@
 import { t } from '@imajiner/admin-sdk';
-import { Badge, Button, Card } from '@imajiner/admin-sdk/ui';
+import { Badge, Button, Card, formatDateTime } from '@imajiner/admin-sdk/ui';
 import { router } from '@inertiajs/react';
 import { FileText, Headset, LockKeyhole } from 'lucide-react';
 import { useState } from 'react';
-import { time } from './ticket';
 
 /** A customer is never sent a note, nor an id: a gap between two would show that there is one. */
 export interface Message { id?: number; side: 'customer' | 'staff' | 'note'; name: string; /** Null once it was removed. */ body: string | null; files: { id: number; kind: 'jpg' | 'pdf' }[]; at: string }
@@ -31,10 +30,10 @@ export function Conversation({ messages, older, files, isNew = () => false }: { 
                             <span className="tickets:flex tickets:min-w-0 tickets:flex-wrap tickets:items-center tickets:gap-x-2 tickets:gap-y-1">
                                 <span className="tickets:font-medium tickets:[overflow-wrap:anywhere]">{message.name}</span>
                                 {message.side === 'staff' && <Badge variant="outline"><Headset aria-hidden="true" />{t('Our team')}</Badge>}
-                                {message.side === 'note' && <Badge variant="warning" className="tickets:text-amber-800 tickets:dark:text-amber-300"><LockKeyhole aria-hidden="true" />{t('Internal note')}</Badge>}
+                                {message.side === 'note' && <Badge variant="warning" className="tickets:text-amber-900 tickets:dark:text-amber-200"><LockKeyhole aria-hidden="true" />{t('Internal note')}</Badge>}
                                 {isNew(message) && <Badge>{t('New')}</Badge>}
                             </span>
-                            <time dateTime={message.at} className="tickets:text-[0.8125rem] tickets:text-muted-foreground">{time(message.at)}</time>
+                            <time dateTime={message.at} className="tickets:text-[0.8125rem] tickets:text-muted-foreground">{formatDateTime(message.at)}</time>
                         </div>
                         {/* Text, whatever is typed: an address in it is no link. */}
                         {message.body === null

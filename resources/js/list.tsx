@@ -1,28 +1,39 @@
-import { t } from '@imajiner/admin-sdk';
-import { Button } from '@imajiner/admin-sdk/ui';
-import { Link } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ListFooter, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@imajiner/admin-sdk/ui';
 import type { ReactNode } from 'react';
 
 /** One page of a list. */
-export interface Listing<T> { rows: T[]; total: number; page: number; pages: number; previous: string | null; next: string | null }
+export interface Listing<T> { rows: T[]; from: number | null; to: number | null; total: number; page: number; pages: number; previous: string | null; next: string | null }
 
-/** Under a list that has more pages than this one. */
-export function Pager({ list }: { list: Listing<unknown> }) {
-    return list.pages > 1 && (
-        <div className="tickets:flex tickets:items-center tickets:justify-between tickets:gap-4 tickets:border-t tickets:border-border tickets:px-4 tickets:py-3 tickets:text-sm tickets:text-muted-foreground tickets:lg:px-6">
-            <span>{t(':count in total', { count: list.total })}</span>
-            <div className="tickets:flex tickets:items-center tickets:gap-2">
-                <span>{t('Page :page of :pages', { page: list.page, pages: list.pages })}</span>
-                <Turn href={list.previous} label={t('Previous page')}><ChevronLeft /></Turn>
-                <Turn href={list.next} label={t('Next page')}><ChevronRight /></Turn>
-            </div>
-        </div>
+export interface Column<T> { label: string; cell: (row: T) => ReactNode }
+
+/** The panel's list: a table, and below 1024px a row of lines that say what they are. The first column names the row. */
+export function List<T extends { id: number }>({ list, columns, empty }: { list: Listing<T>; columns: Column<T>[]; empty: ReactNode }) {
+    return (
+        <>
+            <Table className="sunrice-resource-table" role="table">
+                <TableHeader className="tickets:bg-muted/60" role="rowgroup">
+                    <TableRow className="tickets:hover:bg-transparent" role="row">
+                        {columns.map(({ label }) => <TableHead key={label} role="columnheader">{label}</TableHead>)}
+                    </TableRow>
+                </TableHeader>
+                <TableBody role="rowgroup">
+                    {list.rows.map((row) => (
+                        <TableRow key={row.id} role="row">
+                            {columns.map(({ label, cell }, index) => (
+                                <TableCell key={label} role="cell" className="tickets:whitespace-normal" {...(index === 0 ? { 'data-col': 'title' } : { 'data-col': 'field', 'data-label': label })}>
+                                    <div className="tickets:min-w-0 tickets:[overflow-wrap:anywhere] tickets:lg:min-w-24">{cell(row)}</div>
+                                </TableCell>
+                            ))}
+                        </TableRow>
+                    ))}
+                    {list.rows.length === 0 && (
+                        <TableRow className="tickets:hover:bg-transparent" role="row">
+                            <TableCell role="cell" data-col="empty" colSpan={columns.length} className="tickets:h-24 tickets:text-center tickets:whitespace-normal tickets:text-muted-foreground">{empty}</TableCell>
+                        </TableRow>
+                    )}
+                </TableBody>
+            </Table>
+            {list.total > 0 && <ListFooter from={list.from} to={list.to} total={list.total} page={list.page} pages={list.pages} prevUrl={list.previous} nextUrl={list.next} />}
+        </>
     );
-}
-
-function Turn({ href, label, children }: { href: string | null; label: string; children: ReactNode }) {
-    return href === null
-        ? <Button variant="outline" size="icon" className="tickets:size-8" disabled aria-label={label}>{children}</Button>
-        : <Button variant="outline" size="icon" className="tickets:size-8" asChild><Link href={href} aria-label={label}>{children}</Link></Button>;
 }

@@ -29,7 +29,7 @@ export const showRefused = () => window.setTimeout(() => {
 /** `alert`: it came just now, because of what somebody did. */
 export function Warning({ alert = false, children }: { alert?: boolean; children: ReactNode }) {
     return (
-        <div role={alert ? 'alert' : 'status'} className="tickets:flex tickets:items-start tickets:gap-2 tickets:rounded-md tickets:bg-amber-500/10 tickets:p-3 tickets:text-sm tickets:text-amber-800 tickets:dark:text-amber-300">
+        <div role={alert ? 'alert' : 'status'} className="tickets:flex tickets:items-start tickets:gap-2 tickets:rounded-lg tickets:border tickets:border-amber-500/40 tickets:bg-amber-500/10 tickets:p-3 tickets:text-sm tickets:text-amber-900 tickets:dark:text-amber-200">
             <TriangleAlert aria-hidden="true" className="tickets:mt-0.5 tickets:size-4 tickets:shrink-0" />
             <div>{children}</div>
         </div>

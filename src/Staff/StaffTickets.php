@@ -51,6 +51,21 @@ final class StaffTickets
         };
     }
 
+    /**
+     * How many the list has in each state, in one query.
+     *
+     * @param  Filters  $filters
+     * @return array{open: int, answered: int, closed: int, all: int}
+     */
+    public function counts(array $filters, int $me, string $search = ''): array
+    {
+        $found = $this->list($filters, $me, null, $search)->reorder()->toBase()->selectRaw('state, count(*) as total')->groupBy('state')->pluck('total', 'state');
+        $of = fn (State $state): int => is_numeric($total = $found->get($state->value)) ? (int) $total : 0;
+        $counts = ['open' => $of(State::Open), 'answered' => $of(State::Answered), 'closed' => $of(State::Closed)];
+
+        return [...$counts, 'all' => array_sum($counts)];
+    }
+
     /** @return Builder<Ticket> */
     public function waiting(): Builder
     {
