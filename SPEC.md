@@ -38,8 +38,8 @@ Code is cited as `path:line`, for `sunrice/saas` at commit `17c6517`. `admin:` i
 | State | Whose turn | Customers read | Staff read |
 |---|---|---|---|
 | `open` | Staff | Waiting for us · *Menunggu balasan kami* | To answer · *Perlu dibalas* |
-| `answered` | Customer | Answered · *Sudah dibalas* | Waiting for the customer · *Menunggu pelanggan* |
-| `closed` | Nobody | Closed · *Selesai* | Closed · *Selesai* |
+| `answered` | Customer | Replied · *Sudah dibalas* | Waiting for the customer · *Menunggu pelanggan* |
+| `closed` | Nobody | Closed · *Ditutup* | Closed · *Ditutup* |
 
 ## 3. Who sees what
 

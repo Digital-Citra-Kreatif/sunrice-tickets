@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+Run `php artisan sunrice:assets` after updating. There is nothing to migrate.
+
+- Customers see **Replied** (*Sudah dibalas*) when staff reply. The ticket keeps its `answered` state.
+- In Indonesian, both panels show **Ditutup** for closed tickets and the new ticket form asks for **Pesan Anda**. These labels stay the same when other packages share the panel dictionary.
+
 ## 0.2.2 (2026-12-31)
 
 Run `php artisan sunrice:assets` after updating. There is nothing to migrate.
